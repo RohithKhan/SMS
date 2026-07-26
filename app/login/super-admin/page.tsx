@@ -1,6 +1,9 @@
 'use client';
 
+import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import axios from 'axios';
 import { motion } from 'framer-motion';
 import { ArrowLeft, GraduationCap, ShieldCheck, Globe, Server, Database } from 'lucide-react';
 import { LoginCard } from '@/components/auth/login-card';
@@ -8,6 +11,38 @@ import { GradientBlob, BlueprintGrid } from '@/components/site/backgrounds';
 import { ThemeSwitcher } from '@/components/site/theme-switcher';
 
 export default function SuperAdminLogin() {
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError('');
+    const formData = new FormData(e.currentTarget);
+    const email = formData.get('email');
+    const password = formData.get('password');
+
+    try {
+      setIsLoading(true);
+      const res = await axios.post('http://localhost:8000/admin/login', {
+        email,
+        password,
+      });
+      const token = res.data.token || res.data.accessToken || res.data; // adjust based on your API response structure
+      if (token && typeof token === 'string') {
+        localStorage.setItem('adminToken', token);
+      } else if (res.data.token) {
+        localStorage.setItem('adminToken', res.data.token);
+      }
+      router.push('/super-admin/dashboard');
+    } catch (err: any) {
+      console.error('Login failed:', err);
+      setError(err.response?.data?.message || 'Invalid credentials or server error');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
       <div className="grid min-h-screen lg:grid-cols-2">
@@ -114,11 +149,18 @@ export default function SuperAdminLogin() {
             </motion.div>
 
             <div className="mt-8">
+              {error && (
+                <div className="mb-4 rounded-lg bg-destructive/15 p-3 text-sm text-destructive">
+                  {error}
+                </div>
+              )}
               <LoginCard
                 portalName="Super Admin"
                 forgotPasswordHref="/forgot-password/super-admin"
                 dashboardHref="/super-admin/dashboard"
                 accentClass="from-blue-500 to-cyan-400"
+                onSubmit={handleLogin}
+                isLoading={isLoading}
               />
             </div>
           </div>
