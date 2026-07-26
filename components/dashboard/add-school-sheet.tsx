@@ -64,7 +64,7 @@ export function AddSchoolSheet({ open, onOpenChange, onSuccess }: AddSchoolSheet
       setIsLoading(true);
       const token = localStorage.getItem('adminToken');
       // Sends a POST request to the backend.
-      await axios.post('http://localhost:8000/admin/create/school', payload, {
+      await axios.post(`${process.env.NEXT_PUBLIC_URL}/admin/create/school`, payload, {
         headers: {
           Authorization: `Bearer ${token}`
         }

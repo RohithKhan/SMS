@@ -48,7 +48,7 @@ export function CreateStudentSheet({ open, onOpenChange, onSuccess }: CreateStud
         try {
           setIsFetchingClasses(true);
           const token = localStorage.getItem('managementToken');
-          const res = await axios.get('http://localhost:8000/management/get/all/class', {
+          const res = await axios.get(`${process.env.NEXT_PUBLIC_URL}/management/get/all/class`, {
             headers: { Authorization: `Bearer ${token}` }
           });
           if (res.data?.classes) {
@@ -112,7 +112,7 @@ export function CreateStudentSheet({ open, onOpenChange, onSuccess }: CreateStud
     try {
       setIsLoading(true);
       const token = localStorage.getItem('managementToken');
-      await axios.post(`http://localhost:8000/management/create/student`, payload, {
+      await axios.post(`${process.env.NEXT_PUBLIC_URL}/management/create/student`, payload, {
         headers: { Authorization: `Bearer ${token}` }
       });
       onOpenChange(false);

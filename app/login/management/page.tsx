@@ -25,7 +25,7 @@ export default function ManagementLogin() {
     const password = formData.get('password') as string;
 
     try {
-      const res = await axios.post('http://localhost:8000/management/login', {
+      const res = await axios.post(`${process.env.NEXT_PUBLIC_URL}/management/login`, {
         email,
         password
       });

@@ -81,7 +81,7 @@ export default function SuperAdminDashboard() {
         return;
       }
       try {
-        const res = await axios.get('http://localhost:8000/admin/profile', {
+        const res = await axios.get(`${process.env.NEXT_PUBLIC_URL}/admin/profile`, {
           headers: {
             Authorization: `Bearer ${token}`
           }

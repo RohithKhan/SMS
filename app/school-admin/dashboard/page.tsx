@@ -84,7 +84,7 @@ export default function SchoolAdminDashboard() {
         return;
       }
       try {
-        const res = await axios.get('http://localhost:8000/school/profile', {
+        const res = await axios.get(`${process.env.NEXT_PUBLIC_URL}/school/profile`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (res.data?.admin) {

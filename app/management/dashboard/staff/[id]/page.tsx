@@ -57,7 +57,7 @@ export default function ManagementStaffDetailPage() {
       try {
         setIsLoading(true);
         // Fetch Profile
-        const profileRes = await axios.get('http://localhost:8000/management/profile', {
+        const profileRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/management/profile`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (profileRes.data?.admin) {
@@ -67,7 +67,7 @@ export default function ManagementStaffDetailPage() {
         }
 
         // Fetch Staff Details
-        const staffRes = await axios.get(`http://localhost:8000/management/get/staff/${staffId}`, {
+        const staffRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/management/get/staff/${staffId}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (staffRes.data?.staff) {

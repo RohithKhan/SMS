@@ -77,7 +77,7 @@ export default function ManagementDashboard() {
         return;
       }
       try {
-        const res = await axios.get('http://localhost:8000/management/profile', {
+        const res = await axios.get(`${process.env.NEXT_PUBLIC_URL}/management/profile`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (res.data?.admin) {

@@ -66,7 +66,7 @@ export default function ManagementStudentPage() {
 
     try {
       setIsLoading(true);
-      const res = await axios.get(`http://localhost:8000/management/get/all/student`, {
+      const res = await axios.get(`${process.env.NEXT_PUBLIC_URL}/management/get/all/student`, {
         headers: { Authorization: `Bearer ${token}` },
         params: { search: searchQuery, page: pageToFetch }
       });
@@ -94,7 +94,7 @@ export default function ManagementStudentPage() {
         return;
       }
       try {
-        const profileRes = await axios.get('http://localhost:8000/management/profile', {
+        const profileRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/management/profile`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (profileRes.data?.admin) {

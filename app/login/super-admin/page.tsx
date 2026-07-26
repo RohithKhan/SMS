@@ -24,7 +24,7 @@ export default function SuperAdminLogin() {
 
     try {
       setIsLoading(true);
-      const res = await axios.post('http://localhost:8000/admin/login', {
+      const res = await axios.post(`${process.env.NEXT_PUBLIC_URL}/admin/login`, {
         email,
         password,
       });
