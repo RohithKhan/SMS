@@ -1,9 +1,13 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import axios from 'axios';
+
 import {
   LayoutDashboard, Users, GraduationCap, Briefcase, BarChart3,
   Settings, TrendingUp, Award, DollarSign, Building2,
-  Plus, Download, FileText, PieChart as PieIcon,
+  Plus, Download, FileText, PieChart as PieIcon, BookOpen,
 } from 'lucide-react';
 import { DashboardFrame, DashHeader, type NavSection } from '@/components/dashboard/frame';
 import { StatCard, DashCard, ActivityRow, EmptyBlock } from '@/components/dashboard/primitives';
@@ -15,8 +19,9 @@ const NAV: NavSection[] = [
     label: 'Overview',
     items: [
       { label: 'Dashboard', icon: LayoutDashboard, href: '/management/dashboard' },
-      { label: 'Students', icon: GraduationCap, href: '#' },
-      { label: 'Staff', icon: Users, href: '#' },
+      { label: 'Classes', icon: BookOpen, href: '/management/dashboard/class' },
+      { label: 'Students', icon: GraduationCap, href: '/management/dashboard/student' },
+      { label: 'Staff', icon: Users, href: '/management/dashboard/staff' },
     ],
   },
   {
@@ -60,14 +65,45 @@ const RADAR = [
 ];
 
 export default function ManagementDashboard() {
+  const router = useRouter();
+  const [profileName, setProfileName] = useState('Management');
+  const [profileInitials, setProfileInitials] = useState('MA');
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      const token = localStorage.getItem('managementToken');
+      if (!token) {
+        router.push('/login/management');
+        return;
+      }
+      try {
+        const res = await axios.get('http://localhost:8000/management/profile', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.data?.admin) {
+          const name = res.data.admin.name || 'Management';
+          setProfileName(name);
+          setProfileInitials(name.substring(0, 2).toUpperCase());
+        }
+      } catch (error) {
+        console.error('Failed to fetch profile', error);
+        if (axios.isAxiosError(error) && error.response?.status === 401) {
+          localStorage.removeItem('managementToken');
+          router.push('/login/management');
+        }
+      }
+    };
+    fetchProfile();
+  }, [router]);
+
   return (
     <DashboardFrame
       brandGradient="from-amber-500 to-orange-400"
       portalLabel="Management"
       navSections={NAV}
-      searchPlaceholder="Search departments, reports, staff…"
-      profileName="Management"
-      profileInitials="MG"
+      searchPlaceholder="Search performance metrics, departments…"
+      profileName={profileName}
+      profileInitials={profileInitials}
       notifications={[
         { title: 'Q3 budget approved', sub: 'Board review · 12m ago' },
         { title: 'Annual report published', sub: 'Analytics · 1h ago' },

@@ -1,5 +1,8 @@
 'use client';
 
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import axios from 'axios';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowLeft, GraduationCap, Building2, Users, BookOpen } from 'lucide-react';
@@ -8,6 +11,39 @@ import { GradientBlob, BlueprintGrid } from '@/components/site/backgrounds';
 import { ThemeSwitcher } from '@/components/site/theme-switcher';
 
 export default function SchoolAdminLogin() {
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError('');
+    setIsLoading(true);
+
+    const formData = new FormData(e.currentTarget);
+    const email = formData.get('email') as string;
+    const password = formData.get('password') as string;
+
+    try {
+      const res = await axios.post('http://localhost:8000/school/login', {
+        email,
+        password
+      });
+
+      if (res.data?.token) {
+        localStorage.setItem('schoolToken', res.data.token);
+        router.push('/school-admin/dashboard');
+      } else {
+        setError('Login failed. Please check your credentials.');
+      }
+    } catch (err: any) {
+      console.error('Login error', err);
+      setError(err.response?.data?.message || 'An error occurred during login.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
       <div className="grid min-h-screen lg:grid-cols-2">
@@ -114,11 +150,18 @@ export default function SchoolAdminLogin() {
             </motion.div>
 
             <div className="mt-8">
+              {error && (
+                <div className="mb-4 rounded-md bg-destructive/15 p-3 text-sm text-destructive">
+                  {error}
+                </div>
+              )}
               <LoginCard
                 portalName="School Admin"
                 forgotPasswordHref="/forgot-password/school-admin"
                 dashboardHref="/school-admin/dashboard"
                 accentClass="from-emerald-500 to-teal-400"
+                onSubmit={handleLogin}
+                isLoading={isLoading}
               />
             </div>
           </div>

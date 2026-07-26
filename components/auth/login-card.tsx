@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Lock, Mail, Eye, EyeOff } from 'lucide-react';
+import { ArrowRight, Lock, Mail, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,6 +15,8 @@ interface LoginCardProps {
   forgotPasswordHref: string;
   dashboardHref: string;
   accentClass?: string;
+  onSubmit?: (e: React.FormEvent<HTMLFormElement>) => void;
+  isLoading?: boolean;
 }
 
 /**
@@ -26,6 +28,8 @@ export function LoginCard({
   forgotPasswordHref,
   dashboardHref,
   accentClass = 'from-primary to-chart-2',
+  onSubmit,
+  isLoading,
 }: LoginCardProps) {
   const [showPassword, setShowPassword] = React.useState(false);
 
@@ -39,7 +43,7 @@ export function LoginCard({
       <div className={cn('mb-6 h-1.5 w-16 rounded-full bg-gradient-to-r', accentClass)} />
 
       <form
-        onSubmit={(e) => {
+        onSubmit={onSubmit ? onSubmit : (e) => {
           e.preventDefault();
           window.location.href = dashboardHref;
         }}
@@ -49,7 +53,7 @@ export function LoginCard({
           <Label htmlFor="email">Email address</Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input id="email" type="email" placeholder="you@school.edu" className="pl-9" required />
+            <Input id="email" name="email" type="email" placeholder="you@school.edu" className="pl-9" required disabled={isLoading} />
           </div>
         </div>
 
@@ -64,10 +68,12 @@ export function LoginCard({
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id="password"
+              name="password"
               type={showPassword ? 'text' : 'password'}
               placeholder="••••••••"
               className="pl-9 pr-9"
               required
+              disabled={isLoading}
             />
             <button
               type="button"
@@ -87,9 +93,14 @@ export function LoginCard({
           </Label>
         </div>
 
-        <Button type="submit" size="lg" className="group w-full">
+        <Button type="submit" size="lg" className="group w-full" disabled={isLoading}>
+          {isLoading ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : null}
           Sign in to {portalName}
-          <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          {!isLoading && (
+            <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          )}
         </Button>
       </form>
 

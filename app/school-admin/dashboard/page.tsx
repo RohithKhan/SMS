@@ -1,5 +1,9 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import axios from 'axios';
+
 import {
   LayoutDashboard, Users, GraduationCap, BookOpen, Wallet,
   BarChart3, Settings, CalendarCheck, Megaphone, CalendarDays,
@@ -17,7 +21,7 @@ const NAV: NavSection[] = [
     items: [
       { label: 'Dashboard', icon: LayoutDashboard, href: '/school-admin/dashboard' },
       { label: 'Students', icon: GraduationCap, href: '#', badge: '1.2k' },
-      { label: 'Staff', icon: Users, href: '#', badge: '142' },
+      { label: 'Staff', icon: Users, href: '/school-admin/dashboard/staff', badge: '142' },
     ],
   },
   {
@@ -68,14 +72,45 @@ const NOTICES = [
 ];
 
 export default function SchoolAdminDashboard() {
+  const router = useRouter();
+  const [profileName, setProfileName] = useState('School Admin');
+  const [profileInitials, setProfileInitials] = useState('AD');
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      const token = localStorage.getItem('schoolToken');
+      if (!token) {
+        router.push('/login/school-admin');
+        return;
+      }
+      try {
+        const res = await axios.get('http://localhost:8000/school/profile', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.data?.admin) {
+          const name = res.data.admin.name || 'School Admin';
+          setProfileName(name);
+          setProfileInitials(name.substring(0, 2).toUpperCase());
+        }
+      } catch (error) {
+        console.error('Failed to fetch profile', error);
+        if (axios.isAxiosError(error) && error.response?.status === 401) {
+          localStorage.removeItem('schoolToken');
+          router.push('/login/school-admin');
+        }
+      }
+    };
+    fetchProfile();
+  }, [router]);
+
   return (
     <DashboardFrame
       brandGradient="from-emerald-500 to-teal-400"
       portalLabel="School Admin"
       navSections={NAV}
       searchPlaceholder="Search students, staff, classes…"
-      profileName="School Admin"
-      profileInitials="AD"
+      profileName={profileName}
+      profileInitials={profileInitials}
       notifications={[
         { title: '12 new students enrolled', sub: 'This week · 5m ago' },
         { title: 'Fee payment received', sub: '$12,400 · 1h ago' },

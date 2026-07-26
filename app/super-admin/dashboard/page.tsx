@@ -1,5 +1,8 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import axios from 'axios';
 import {
   LayoutDashboard, School, CreditCard, Users, BarChart3,
   Activity, Settings, ShieldCheck, Globe, Server, Database,
@@ -8,6 +11,7 @@ import {
 import { DashboardFrame, DashHeader, type NavSection } from '@/components/dashboard/frame';
 import { StatCard, DashCard, ActivityRow, EmptyBlock } from '@/components/dashboard/primitives';
 import { AreaTrend, BarTrend, DonutChart } from '@/components/dashboard/charts';
+import { AddSchoolSheet } from '@/components/dashboard/add-school-sheet';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -16,7 +20,7 @@ const NAV: NavSection[] = [
     label: 'Overview',
     items: [
       { label: 'Dashboard', icon: LayoutDashboard, href: '/super-admin/dashboard' },
-      { label: 'Schools', icon: School, href: '#', badge: '24' },
+      { label: 'Schools', icon: School, href: '/super-admin/dashboard/schools', badge: '24' },
       { label: 'Subscriptions', icon: CreditCard, href: '#' },
     ],
   },
@@ -64,14 +68,55 @@ const ACTIVITY = [
 ];
 
 export default function SuperAdminDashboard() {
+  const router = useRouter();
+  const [profileName, setProfileName] = useState('Super Admin');
+  const [profileInitials, setProfileInitials] = useState('SA');
+  const [isAddSchoolOpen, setIsAddSchoolOpen] = useState(false);
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      const token = localStorage.getItem('adminToken');
+      if (!token) {
+        router.push('/login/super-admin');
+        return;
+      }
+      try {
+        const res = await axios.get('http://localhost:8000/admin/profile', {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+        const user = res.data.admin || res.data.user || res.data.existingUser || res.data;
+        if (user && user.name) {
+          setProfileName(user.name);
+          const nameParts = user.name.trim().split(' ');
+          const initials = nameParts.length > 1 
+            ? nameParts[0][0] + nameParts[1][0] 
+            : user.name.substring(0, 2);
+          setProfileInitials(initials.toUpperCase());
+        } else if (user && user.email) {
+          setProfileName(user.email);
+          setProfileInitials(user.email.substring(0, 2).toUpperCase());
+        }
+      } catch (error) {
+        console.error('Failed to fetch profile', error);
+        if (axios.isAxiosError(error) && error.response?.status === 401) {
+          localStorage.removeItem('adminToken');
+          router.push('/login/super-admin');
+        }
+      }
+    };
+    fetchProfile();
+  }, [router]);
+
   return (
     <DashboardFrame
       brandGradient="from-blue-500 to-cyan-400"
       portalLabel="Super Admin"
       navSections={NAV}
       searchPlaceholder="Search schools, subscriptions, users…"
-      profileName="Super Admin"
-      profileInitials="SA"
+      profileName={profileName}
+      profileInitials={profileInitials}
       notifications={[
         { title: 'New school provisioned', sub: 'Lakeside International · 2m ago' },
         { title: 'Billing updated', sub: 'Northfield Academy · 18m ago' },
@@ -85,7 +130,7 @@ export default function SuperAdminDashboard() {
           <>
             <Button variant="outline" size="sm"><Filter className="mr-1.5 h-4 w-4" /> Filter</Button>
             <Button variant="outline" size="sm"><Download className="mr-1.5 h-4 w-4" /> Export</Button>
-            <Button size="sm"><Plus className="mr-1.5 h-4 w-4" /> Add School</Button>
+            <Button size="sm" onClick={() => setIsAddSchoolOpen(true)}><Plus className="mr-1.5 h-4 w-4" /> Add School</Button>
           </>
         }
       />
@@ -199,6 +244,14 @@ export default function SuperAdminDashboard() {
           description="Each sidebar item maps to an independent module page — schools, subscriptions, platform users, reports and system monitoring."
         />
       </div>
+
+      <AddSchoolSheet 
+        open={isAddSchoolOpen} 
+        onOpenChange={setIsAddSchoolOpen} 
+        onSuccess={() => {
+          // You can refetch your list of schools here if necessary
+        }}
+      />
     </DashboardFrame>
   );
 }
