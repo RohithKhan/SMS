@@ -43,7 +43,7 @@ export function CreateManagementStaffSheet({ open, onOpenChange, onSuccess }: Cr
     try {
       setIsLoading(true);
       const token = localStorage.getItem('managementToken');
-      await axios.post(`http://localhost:8000/management/create/staff`, payload, {
+      await axios.post(`${process.env.NEXT_PUBLIC_URL}/management/create/staff`, payload, {
         headers: {
           Authorization: `Bearer ${token}`
         }

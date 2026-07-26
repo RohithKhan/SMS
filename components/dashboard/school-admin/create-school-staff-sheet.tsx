@@ -43,7 +43,7 @@ export function CreateSchoolStaffSheet({ open, onOpenChange, onSuccess }: Create
     try {
       setIsLoading(true);
       const token = localStorage.getItem('schoolToken');
-      await axios.post(`http://localhost:8000/school/create/staff`, payload, {
+      await axios.post(`${process.env.NEXT_PUBLIC_URL}/school/create/staff`, payload, {
         headers: {
           Authorization: `Bearer ${token}`
         }

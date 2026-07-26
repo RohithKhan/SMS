@@ -70,7 +70,7 @@ export default function StaffDetailPage() {
 
       try {
         // Fetch Profile
-        const profileRes = await axios.get('http://localhost:8000/admin/profile', {
+        const profileRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/admin/profile`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (profileRes.data?.admin) {
@@ -80,7 +80,7 @@ export default function StaffDetailPage() {
         }
 
         // Fetch Staff Details
-        const staffRes = await axios.get(`http://localhost:8000/admin/get/staff/${staffId}`, {
+        const staffRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/admin/get/staff/${staffId}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (staffRes.data?.staff) {

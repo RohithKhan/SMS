@@ -48,7 +48,7 @@ export function CreateClassSheet({ open, onOpenChange, onSuccess }: CreateClassS
         try {
           setIsFetchingStaff(true);
           const token = localStorage.getItem('managementToken');
-          const res = await axios.get('http://localhost:8000/management/get/all/staff', {
+          const res = await axios.get(`${process.env.NEXT_PUBLIC_URL}/management/get/all/staff`, {
             headers: { Authorization: `Bearer ${token}` }
           });
           if (res.data?.staff) {
@@ -83,7 +83,7 @@ export function CreateClassSheet({ open, onOpenChange, onSuccess }: CreateClassS
     try {
       setIsLoading(true);
       const token = localStorage.getItem('managementToken');
-      await axios.post(`http://localhost:8000/management/create/class`, payload, {
+      await axios.post(`${process.env.NEXT_PUBLIC_URL}/management/create/class`, payload, {
         headers: { Authorization: `Bearer ${token}` }
       });
       onOpenChange(false);

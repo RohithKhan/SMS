@@ -25,7 +25,7 @@ export default function SchoolAdminLogin() {
     const password = formData.get('password') as string;
 
     try {
-      const res = await axios.post('http://localhost:8000/school/login', {
+      const res = await axios.post(`${process.env.NEXT_PUBLIC_URL}/school/login`, {
         email,
         password
       });

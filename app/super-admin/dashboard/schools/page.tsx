@@ -55,7 +55,7 @@ export default function SchoolsPage() {
     try {
       setIsLoading(true);
       // Fetch Profile
-      const profileRes = await axios.get('http://localhost:8000/admin/profile', {
+      const profileRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/admin/profile`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const user = profileRes.data.admin || profileRes.data.user || profileRes.data.existingUser || profileRes.data;
@@ -72,7 +72,7 @@ export default function SchoolsPage() {
       }
 
       // Fetch Schools
-      const schoolsRes = await axios.get('http://localhost:8000/admin/all/schools', {
+      const schoolsRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/admin/all/schools`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (schoolsRes.data.schools) {

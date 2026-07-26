@@ -67,7 +67,7 @@ export default function ManagementClassPage() {
       try {
         setIsLoading(true);
         // Fetch Profile
-        const profileRes = await axios.get('http://localhost:8000/management/profile', {
+        const profileRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/management/profile`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (profileRes.data?.admin) {
@@ -77,7 +77,7 @@ export default function ManagementClassPage() {
         }
 
         // Fetch Classes List
-        const classRes = await axios.get(`http://localhost:8000/management/get/all/class`, {
+        const classRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/management/get/all/class`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (classRes.data?.classes) {

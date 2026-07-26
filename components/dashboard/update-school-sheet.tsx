@@ -75,7 +75,7 @@ export function UpdateSchoolSheet({ open, onOpenChange, onSuccess, school }: Upd
     try {
       setIsLoading(true);
       const token = localStorage.getItem('adminToken');
-      await axios.put(`http://localhost:8000/admin/update/school/${school._id}`, payload, {
+      await axios.put(`${process.env.NEXT_PUBLIC_URL}/admin/update/school/${school._id}`, payload, {
         headers: {
           Authorization: `Bearer ${token}`
         }
