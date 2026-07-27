@@ -1,5 +1,6 @@
 'use client';
 
+import { motion } from 'framer-motion';
 import { Reveal, Section, SectionHeading } from '@/components/site/section';
 import {
   CalendarCheck,
@@ -10,70 +11,111 @@ import {
   GraduationCap,
   BarChart3,
   Bell,
+  ArrowRight
 } from 'lucide-react';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 const FEATURES = [
   {
     icon: GraduationCap,
-    title: 'Student Information System',
-    body: 'Complete lifecycle from admission to alumni — profiles, guardians, documents and history in one record.',
+    title: 'Student Management',
+    body: 'Complete lifecycle from admission to alumni. Unified profiles, guardians, documents, and historical data.',
+    color: 'from-blue-500/20 to-cyan-500/20',
+    iconColor: 'text-blue-500',
   },
   {
     icon: CalendarCheck,
     title: 'Smart Attendance',
-    body: 'Class, biometric and QR-based capture with instant absentee alerts to parents and staff.',
+    body: 'Class, biometric and QR-based capture with instant absentee alerts to parents and administrative staff.',
+    color: 'from-emerald-500/20 to-green-500/20',
+    iconColor: 'text-emerald-500',
   },
   {
     icon: FileCheck2,
     title: 'Examination Suite',
-    body: 'Timetables, question banks, grading workflows and result publication with integrity checks.',
+    body: 'Automated timetables, question banks, grading workflows, and secure result publication.',
+    color: 'from-purple-500/20 to-fuchsia-500/20',
+    iconColor: 'text-purple-500',
   },
   {
     icon: Megaphone,
     title: 'Notice Management',
-    body: 'Targeted circulars by class, role or institution with delivery tracking and archives.',
+    body: 'Targeted circulars by class, role, or institution with read-receipts and automated delivery tracking.',
+    color: 'from-orange-500/20 to-red-500/20',
+    iconColor: 'text-orange-500',
   },
   {
     icon: Wallet,
     title: 'Fees & Finance',
-    body: 'Fee structures, online payments, receipts and real-time reconciliation per institution.',
+    body: 'Automated fee structures, secure online payments, instant receipts, and real-time bank reconciliation.',
+    color: 'from-yellow-500/20 to-amber-500/20',
+    iconColor: 'text-yellow-500',
   },
   {
     icon: Users,
     title: 'Staff & HR',
-    body: 'Onboarding, payroll, leave and performance reviews tied to teaching schedules.',
+    body: 'Streamlined onboarding, payroll processing, leave management, and teaching schedule integration.',
+    color: 'from-indigo-500/20 to-blue-500/20',
+    iconColor: 'text-indigo-500',
   },
   {
     icon: BarChart3,
     title: 'Executive Analytics',
-    body: 'Board-ready dashboards comparing enrollment, revenue and performance across schools.',
+    body: 'Board-ready dashboards providing cross-campus insights on enrollment, revenue, and academic performance.',
+    color: 'from-rose-500/20 to-pink-500/20',
+    iconColor: 'text-rose-500',
   },
   {
     icon: Bell,
     title: 'Parent Engagement',
-    body: 'A dedicated portal keeps families informed on attendance, grades, fees and notices.',
+    body: 'A dedicated mobile-first portal keeping families informed on attendance, grades, fees, and notices.',
+    color: 'from-teal-500/20 to-emerald-500/20',
+    iconColor: 'text-teal-500',
   },
 ];
 
 export function CoreFeatures() {
   return (
-    <Section id="features">
+    <Section id="modules" className="bg-background relative border-t border-white/5 py-32">
+      <div className="absolute inset-0 bg-gradient-to-b from-surface-2/20 to-transparent pointer-events-none" />
+      
       <SectionHeading
-        eyebrow="Core Features"
-        title={<>Everything an institution needs, beautifully integrated</>}
-        description="Each module is designed to feel effortless on its own — and powerful together. No more switching between disconnected tools."
+        eyebrow="Core Modules"
+        title={
+          <>
+            Everything you need. <br />
+            <span className="text-muted-foreground">Perfectly integrated.</span>
+          </>
+        }
+        description="Replace dozens of fragmented tools with one cohesive suite. Every module in Scholara is built to enterprise standards and designed to work together."
       />
 
-      <div className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-24 grid gap-6 sm:grid-cols-2 lg:grid-cols-4 max-w-7xl mx-auto px-4 sm:px-6">
         {FEATURES.map((f, i) => (
-          <Reveal key={f.title} delay={(i % 4) * 0.07}>
-            <div className="group relative h-full overflow-hidden rounded-2xl border border-border bg-card p-6 premium-shadow transition-all duration-300 hover:-translate-y-1">
-              <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-primary/5 blur-2xl transition-opacity group-hover:opacity-100 opacity-0" />
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-accent-foreground transition-transform group-hover:scale-110">
-                <f.icon className="h-5 w-5" />
-              </span>
-              <h3 className="mt-5 font-display text-base font-semibold">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.body}</p>
+          <Reveal key={f.title} delay={(i % 4) * 0.1}>
+            <div className="group relative h-full overflow-hidden rounded-[2rem] border border-white/10 bg-black/5 dark:bg-white/5 p-8 transition-all duration-500 hover:bg-black/10 dark:hover:bg-white/10 hover:border-white/20">
+              {/* Subtle background glow on hover */}
+              <div className={cn("absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-gradient-to-br", f.color)} />
+              
+              <div className="relative z-10 flex flex-col h-full">
+                <div className="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-background shadow-md border border-white/10 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3">
+                  <f.icon className={cn("h-5 w-5", f.iconColor)} />
+                </div>
+                
+                <h3 className="mb-3 font-display text-lg font-bold tracking-tight text-foreground">{f.title}</h3>
+                
+                <p className="text-sm leading-relaxed text-muted-foreground flex-grow mb-6">
+                  {f.body}
+                </p>
+
+                <div className="mt-auto">
+                  <Link href="#showcase" className="inline-flex items-center text-xs font-semibold text-primary opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300">
+                    Explore module
+                    <ArrowRight className="ml-1 h-3 w-3" />
+                  </Link>
+                </div>
+              </div>
             </div>
           </Reveal>
         ))}

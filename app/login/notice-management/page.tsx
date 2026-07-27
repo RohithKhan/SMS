@@ -1,117 +1,87 @@
 'use client';
 
-import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { ArrowLeft, GraduationCap, Megaphone, Bell, Send } from 'lucide-react';
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Megaphone, BellRing, MailOpen, Radio } from 'lucide-react';
+import { AuthLayout } from '@/components/auth/auth-layout';
 import { LoginCard } from '@/components/auth/login-card';
-import { GradientBlob, BlueprintGrid } from '@/components/site/backgrounds';
-import { ThemeSwitcher } from '@/components/site/theme-switcher';
+import { motion } from 'framer-motion';
+
+function NoticeManagementIllustration() {
+  return (
+    <motion.svg
+      viewBox="0 0 480 480"
+      fill="none"
+      className="h-full w-full animate-float-slow"
+      aria-hidden
+    >
+      <g stroke="currentColor" strokeWidth="1.5" opacity="0.6" strokeLinecap="round" strokeLinejoin="round" className="text-violet-500">
+        {/* Megaphone/Broadcast Icon */}
+        <path d="M160 200 L260 160 L260 320 L160 280 Z" className="text-fuchsia-400" />
+        <path d="M160 200 L120 200 A20 20 0 0 0 100 220 L100 260 A20 20 0 0 0 120 280 L160 280" />
+        <path d="M120 280 L140 340 L160 340" />
+        
+        {/* Broadcast Waves */}
+        <path d="M290 200 A60 60 0 0 1 290 280" strokeWidth="2" opacity="0.3" />
+        <path d="M310 180 A90 90 0 0 1 310 300" strokeWidth="2" opacity="0.5" />
+        <path d="M330 160 A120 120 0 0 1 330 320" strokeWidth="2" opacity="0.7" />
+        
+        {/* Digital Particles */}
+        <circle cx="380" cy="140" r="3" fill="currentColor" />
+        <circle cx="420" cy="220" r="2" fill="currentColor" />
+        <circle cx="390" cy="360" r="4" fill="currentColor" opacity="0.5" />
+        <circle cx="280" cy="120" r="2" fill="currentColor" opacity="0.4" />
+
+        {/* Audience Nodes */}
+        <rect x="360" y="200" width="40" height="24" rx="4" opacity="0.3" />
+        <line x1="370" y1="212" x2="390" y2="212" opacity="0.5" />
+        
+        <rect x="370" y="240" width="40" height="24" rx="4" opacity="0.3" />
+        <line x1="380" y1="252" x2="400" y2="252" opacity="0.5" />
+        
+        <rect x="350" y="280" width="40" height="24" rx="4" opacity="0.3" />
+        <line x1="360" y1="292" x2="380" y2="292" opacity="0.5" />
+      </g>
+    </motion.svg>
+  );
+}
 
 export default function NoticeManagementLogin() {
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setTimeout(() => {
+      router.push('/notice-management/dashboard');
+    }, 1500);
+  };
+
+  const stats = [
+    { label: 'Notices', value: '1.2M', icon: Megaphone, colorClass: 'text-violet-500' },
+    { label: 'Read Rate', value: '88%', icon: MailOpen, colorClass: 'text-fuchsia-400' },
+    { label: 'Reach', value: '450k', icon: Radio, colorClass: 'text-violet-400' },
+  ];
+
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background">
-      <div className="grid min-h-screen lg:grid-cols-2">
-        {/* Left — notice board identity */}
-        <div className="relative hidden overflow-hidden bg-surface-2 lg:flex">
-          <BlueprintGrid className="opacity-20" />
-          <GradientBlob className="-top-24 -left-16 h-[32rem] w-[32rem]" color="bg-violet-500/20" />
-          <GradientBlob className="bottom-0 right-0 h-[26rem] w-[26rem]" color="bg-fuchsia-400/15" delay={4} />
-
-          <div className="relative z-10 flex h-full flex-col justify-between p-12">
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-400 text-white shadow-md">
-                <GraduationCap className="h-5 w-5" />
-              </span>
-              <span className="font-display text-lg font-semibold tracking-tight">Scholara</span>
-            </Link>
-
-            {/* Digital notice board illustration */}
-            <div className="relative mx-auto flex aspect-square w-full max-w-md items-center justify-center">
-              <motion.svg
-                viewBox="0 0 480 480"
-                fill="none"
-                className="h-full w-full animate-float-slow"
-                aria-hidden
-              >
-                <g stroke="hsl(270 70% 55%)" strokeWidth="1.2" opacity="0.55" strokeLinecap="round" strokeLinejoin="round">
-                  {/* notice board frame */}
-                  <rect x="90" y="90" width="300" height="300" rx="10" />
-                  <line x1="90" y1="128" x2="390" y2="128" />
-                  {/* header */}
-                  <circle cx="112" cy="110" r="5" />
-                  <line x1="130" y1="110" x2="200" y2="110" opacity="0.5" />
-                  {/* pinned notices */}
-                  {[0, 1, 2].map((i) => (
-                    <g key={i} opacity="0.65">
-                      <rect x={110} y={146 + i * 76} width="260" height="64" rx="6" />
-                      <circle cx={120} cy={156 + i * 76} r="4" />
-                      <line x1={136} y1={156 + i * 76} x2={300} y2={156 + i * 76} opacity="0.6" />
-                      <line x1={136} y1={168 + i * 76} x2={260} y2={168 + i * 76} opacity="0.4" />
-                      <line x1={136} y1={180 + i * 76} x2={280} y2={180 + i * 76} opacity="0.4" />
-                      <line x1={136} y1={192 + i * 76} x2={240} y2={192 + i * 76} opacity="0.4" />
-                    </g>
-                  ))}
-                  {/* broadcast waves */}
-                  <path d="M400 240 Q420 240 420 220" opacity="0.5" />
-                  <path d="M410 250 Q440 250 440 210" opacity="0.4" />
-                  <path d="M420 260 Q460 260 460 200" opacity="0.3" />
-                  {/* megaphone accent */}
-                  <path d="M390 380 L410 370 L410 390 Z" opacity="0.6" />
-                  <line x1="410" y1="380" x2="430" y2="380" opacity="0.5" />
-                </g>
-              </motion.svg>
-            </div>
-
-            <div className="max-w-md">
-              <div className="flex gap-5 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5"><Megaphone className="h-4 w-4 text-violet-500" /> 1,284 published</span>
-                <span className="flex items-center gap-1.5"><Bell className="h-4 w-4 text-fuchsia-500" /> 99.6% delivery</span>
-                <span className="flex items-center gap-1.5"><Send className="h-4 w-4 text-violet-400" /> 18 audiences</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right — form */}
-        <div className="relative flex items-center justify-center overflow-hidden px-4 py-12 sm:px-8">
-          <GradientBlob className="-top-20 right-0 h-72 w-72" color="bg-violet-500/15" />
-          <GradientBlob className="bottom-0 -left-16 h-64 w-64" color="bg-fuchsia-400/10" delay={4} />
-
-          <div className="relative w-full max-w-md">
-            <div className="mb-6 flex items-center justify-between">
-              <Link href="/" className="flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
-                <ArrowLeft className="h-4 w-4" /> Back home
-              </Link>
-              <ThemeSwitcher />
-            </div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-400 text-white shadow-md">
-                <Megaphone className="h-6 w-6" />
-              </span>
-              <h1 className="mt-5 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
-                Notice Management Portal
-              </h1>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Publish targeted circulars, manage audiences, track delivery and maintain an immutable notice archive.
-              </p>
-            </motion.div>
-
-            <div className="mt-8">
-              <LoginCard
-                portalName="Notice Management"
-                forgotPasswordHref="/forgot-password/notice-management"
-                dashboardHref="/notice-management/dashboard"
-                accentClass="from-violet-500 to-fuchsia-400"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <AuthLayout
+      portalName="Notice Management"
+      description="Publish circulars to specific audiences and maintain an immutable notice archive across the institution."
+      icon={Megaphone}
+      accentClass="from-violet-500 to-fuchsia-400"
+      blobColors={['bg-violet-500/20', 'bg-fuchsia-400/15']}
+      illustration={<NoticeManagementIllustration />}
+      stats={stats}
+    >
+      <LoginCard
+        portalName="Notices"
+        forgotPasswordHref="/forgot-password/notice-management"
+        dashboardHref="/notice-management/dashboard"
+        accentClass="from-violet-500 to-fuchsia-400"
+        onSubmit={handleLogin}
+        isLoading={isLoading}
+      />
+    </AuthLayout>
   );
 }
