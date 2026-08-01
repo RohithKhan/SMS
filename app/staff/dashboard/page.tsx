@@ -17,7 +17,7 @@ const NAV: NavSection[] = [
     items: [
       { label: 'Dashboard', icon: LayoutDashboard, href: '/staff/dashboard' },
       { label: 'My Classes', icon: BookOpen, href: '#', badge: '6' },
-      { label: 'Attendance', icon: CalendarCheck, href: '#' },
+      { label: 'Attendance', icon: CalendarCheck, href: '/staff/attendance' },
     ],
   },
   {

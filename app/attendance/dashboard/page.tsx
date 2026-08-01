@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import {
   LayoutDashboard, CalendarCheck, FileText, BarChart3,
   Users, GraduationCap, Clock, CheckCircle2, XCircle,
@@ -16,7 +18,7 @@ const NAV: NavSection[] = [
     label: 'Overview',
     items: [
       { label: 'Dashboard', icon: LayoutDashboard, href: '/attendance/dashboard' },
-      { label: 'Attendance', icon: CalendarCheck, href: '#' },
+      { label: 'Attendance', icon: CalendarCheck, href: '/attendance' },
       { label: 'Leaves', icon: FileText, href: '#', badge: '7' },
     ],
   },
@@ -84,7 +86,11 @@ export default function AttendanceDashboard() {
         actions={
           <>
             <Button variant="outline" size="sm"><Download className="mr-1.5 h-4 w-4" /> Export</Button>
-            <Button size="sm"><Plus className="mr-1.5 h-4 w-4" /> Mark Attendance</Button>
+            <Button size="sm" asChild>
+              <Link href="/attendance">
+                <Plus className="mr-1.5 h-4 w-4" /> Mark Attendance
+              </Link>
+            </Button>
           </>
         }
       />
