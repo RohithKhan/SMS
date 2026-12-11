@@ -489,342 +489,342 @@ export default function AttendanceDashboardPage() {
         </DashCard>
 
         {/* Primary Graphs Row */}
-          <div className="grid gap-4 lg:grid-cols-3">
-            <DashCard
-              title="Attendance Trend"
-              subtitle={`${RANGE_LABELS[rangePreset]} daily performance`}
-              icon={TrendingUp}
-              className="lg:col-span-2"
-              action={
-                <div className="flex rounded-lg border border-border bg-surface-2 p-0.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setTrendMode('rate')}
-                    className={cn(
-                      'rounded-md px-2 py-1 font-medium transition-colors',
-                      trendMode === 'rate'
-                        ? 'bg-background text-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    Rate %
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTrendMode('counts')}
-                    className={cn(
-                      'rounded-md px-2 py-1 font-medium transition-colors',
-                      trendMode === 'counts'
-                        ? 'bg-background text-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    Counts
-                  </button>
-                </div>
-              }
-            >
-              {formattedTrend.length === 0 ? (
-                <div className="flex h-[240px] flex-col items-center justify-center text-center text-sm text-muted-foreground">
-                  <TrendingUp className="mb-2 h-8 w-8 text-muted-foreground/50" />
-                  <p>
-                    {isLoading
-                      ? 'Loading trend analytics...'
-                      : 'No attendance records in this date range.'}
-                  </p>
-                </div>
-              ) : trendMode === 'rate' ? (
-                <AreaTrend
-                  data={formattedTrend}
-                  xKey="shortDate"
-                  series={[
-                    { key: 'rate', color: 'hsl(210 80% 50%)', name: 'Attendance Rate (%)' },
-                  ]}
-                  height={240}
-                />
-              ) : (
-                <AreaTrend
-                  data={formattedTrend}
-                  xKey="shortDate"
-                  series={[
-                    { key: 'present', color: 'hsl(152 69% 45%)', name: 'Present' },
-                    { key: 'absent', color: 'hsl(347 77% 58%)', name: 'Absent' },
-                    { key: 'late', color: 'hsl(38 92% 50%)', name: 'Late' },
-                  ]}
-                  height={240}
-                />
-              )}
-            </DashCard>
-
-            <DashCard
-              title="Status Distribution"
-              subtitle={RANGE_LABELS[rangePreset]}
-              icon={Clock}
-            >
-              {analytics.overview.totalSessions === 0 ? (
-                <div className="flex h-[240px] flex-col items-center justify-center text-center text-sm text-muted-foreground">
-                  <CalendarCheck className="mb-2 h-8 w-8 text-muted-foreground/50" />
-                  <p>No session marks yet.</p>
-                  <Button
-                    variant="link"
-                    size="sm"
-                    className="mt-1"
-                    onClick={() => router.push('/attendance')}
-                  >
-                    Mark attendance
-                  </Button>
-                </div>
-              ) : (
-                <div>
-                  <DonutChart data={statusDonut} height={190} />
-                  <div className="mt-2 grid grid-cols-3 gap-2 border-t border-border pt-2.5 text-center text-xs">
-                    <div>
-                      <p className="font-semibold text-emerald-600 dark:text-emerald-400">
-                        {analytics.overview.totalPresent}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">Present</p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-rose-600 dark:text-rose-400">
-                        {analytics.overview.totalAbsent}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">Absent</p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-amber-600 dark:text-amber-400">
-                        {analytics.overview.totalLate}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">Late</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </DashCard>
-          </div>
-
-          {/* Secondary Graphs Row */}
-          <div className="grid gap-4 lg:grid-cols-3">
-            <DashCard
-              title="Class-wise Comparison"
-              subtitle="Present, absent & late marks by class"
-              icon={BarChart3}
-              className="lg:col-span-2"
-              action={
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => router.push('/attendance/analytics')}
-                >
-                  Deep dive <ArrowRight className="ml-1 h-3.5 w-3.5" />
-                </Button>
-              }
-            >
-              {analytics.classBreakdown.length === 0 ? (
-                <div className="flex h-[230px] items-center justify-center text-sm text-muted-foreground">
-                  {isLoading ? 'Loading class metrics...' : 'No class data for this range.'}
-                </div>
-              ) : (
-                <BarTrend
-                  data={analytics.classBreakdown}
-                  xKey="label"
-                  series={[
-                    { key: 'present', color: 'hsl(152 69% 45%)', name: 'Present' },
-                    { key: 'absent', color: 'hsl(347 77% 58%)', name: 'Absent' },
-                    { key: 'late', color: 'hsl(38 92% 50%)', name: 'Late' },
-                  ]}
-                  height={230}
-                />
-              )}
-            </DashCard>
-
-            <DashCard
-              title="Morning vs Afternoon"
-              subtitle="Session split comparison"
-              icon={CalendarCheck}
-            >
-              {analytics.overview.totalSessions === 0 ? (
-                <div className="flex h-[230px] items-center justify-center text-sm text-muted-foreground">
-                  {isLoading ? 'Loading...' : 'No session split data yet.'}
-                </div>
-              ) : (
-                <BarTrend
-                  data={sessionBarData}
-                  xKey="session"
-                  series={[
-                    { key: 'present', color: 'hsl(152 69% 45%)', name: 'Present' },
-                    { key: 'absent', color: 'hsl(347 77% 58%)', name: 'Absent' },
-                    { key: 'late', color: 'hsl(38 92% 50%)', name: 'Late' },
-                  ]}
-                  height={230}
-                />
-              )}
-            </DashCard>
-          </div>
-
-          {/* Operational Row: Today's Class Roll Call + Absentee Table */}
+        <div className="grid gap-4 lg:grid-cols-3">
           <DashCard
-            title="Today's Class Roll-Call Status"
-            subtitle="Track which classes have morning or afternoon attendance completed today"
-            icon={BookOpen}
+            title="Attendance Trend"
+            subtitle={`${RANGE_LABELS[rangePreset]} daily performance`}
+            icon={TrendingUp}
+            className="lg:col-span-2"
             action={
-              <Button variant="outline" size="sm" onClick={() => router.push('/attendance')}>
-                Open Roll Call
-              </Button>
+              <div className="flex rounded-lg border border-border bg-surface-2 p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setTrendMode('rate')}
+                  className={cn(
+                    'rounded-md px-2 py-1 font-medium transition-colors',
+                    trendMode === 'rate'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  Rate %
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTrendMode('counts')}
+                  className={cn(
+                    'rounded-md px-2 py-1 font-medium transition-colors',
+                    trendMode === 'counts'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  Counts
+                </button>
+              </div>
             }
           >
-            {isLoading ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">Loading classes...</p>
-            ) : rollCallClasses.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">
-                No classes found for this school.
-              </p>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
-                {rollCallClasses.map((cls) => {
-                  const badge = getRollCallBadgeMeta(cls.rollCallStatus);
-                  const amComplete =
-                    cls.totalStudents > 0 && cls.morningMarkedCount >= cls.totalStudents;
-                  const pmComplete =
-                    cls.totalStudents > 0 && cls.afternoonMarkedCount >= cls.totalStudents;
-                  const amPartial = !amComplete && cls.morningMarkedCount > 0;
-                  const pmPartial = !pmComplete && cls.afternoonMarkedCount > 0;
-
-                  return (
-                    <div
-                      key={cls._id}
-                      className="flex flex-col justify-between rounded-xl border border-border bg-surface-2 p-3.5 transition-colors hover:border-primary/40"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-semibold">
-                            {cls.className} - {cls.section}
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {cls.staffId?.name || 'Unassigned'} · {cls.totalStudents} student
-                            {cls.totalStudents === 1 ? '' : 's'}
-                          </p>
-                        </div>
-                        <Badge variant="outline" className={badge.className}>
-                          {badge.label}
-                        </Badge>
-                      </div>
-
-                      <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-2.5 text-[11px]">
-                        <div className="flex items-center gap-3 text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <CheckCircle2
-                              className={cn(
-                                'h-3.5 w-3.5',
-                                amComplete
-                                  ? 'text-emerald-500'
-                                  : amPartial
-                                  ? 'text-amber-500'
-                                  : 'text-muted-foreground/40'
-                              )}
-                            />
-                            AM {cls.morningMarkedCount}/{cls.totalStudents}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <CheckCircle2
-                              className={cn(
-                                'h-3.5 w-3.5',
-                                pmComplete
-                                  ? 'text-emerald-500'
-                                  : pmPartial
-                                  ? 'text-amber-500'
-                                  : 'text-muted-foreground/40'
-                              )}
-                            />
-                            PM {cls.afternoonMarkedCount}/{cls.totalStudents}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => router.push(`/attendance?classId=${cls._id}`)}
-                          className="font-semibold text-primary hover:underline"
-                        >
-                          {cls.markedDocs > 0 ? 'Update' : 'Mark'} →
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+            {formattedTrend.length === 0 ? (
+              <div className="flex h-[240px] flex-col items-center justify-center text-center text-sm text-muted-foreground">
+                <TrendingUp className="mb-2 h-8 w-8 text-muted-foreground/50" />
+                <p>
+                  {isLoading
+                    ? 'Loading trend analytics...'
+                    : 'No attendance records in this date range.'}
+                </p>
               </div>
+            ) : trendMode === 'rate' ? (
+              <AreaTrend
+                data={formattedTrend}
+                xKey="shortDate"
+                series={[
+                  { key: 'rate', color: 'hsl(210 80% 50%)', name: 'Attendance Rate (%)' },
+                ]}
+                height={240}
+              />
+            ) : (
+              <AreaTrend
+                data={formattedTrend}
+                xKey="shortDate"
+                series={[
+                  { key: 'present', color: 'hsl(152 69% 45%)', name: 'Present' },
+                  { key: 'absent', color: 'hsl(347 77% 58%)', name: 'Absent' },
+                  { key: 'late', color: 'hsl(38 92% 50%)', name: 'Late' },
+                ]}
+                height={240}
+              />
             )}
           </DashCard>
 
           <DashCard
-            title="Absent Students Today"
-            subtitle="Morning or afternoon absences flagged for follow-up"
-            icon={Users}
+            title="Status Distribution"
+            subtitle={RANGE_LABELS[rangePreset]}
+            icon={Clock}
+          >
+            {analytics.overview.totalSessions === 0 ? (
+              <div className="flex h-[240px] flex-col items-center justify-center text-center text-sm text-muted-foreground">
+                <CalendarCheck className="mb-2 h-8 w-8 text-muted-foreground/50" />
+                <p>No session marks yet.</p>
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="mt-1"
+                  onClick={() => router.push('/attendance')}
+                >
+                  Mark attendance
+                </Button>
+              </div>
+            ) : (
+              <div>
+                <DonutChart data={statusDonut} height={190} />
+                <div className="mt-2 grid grid-cols-3 gap-2 border-t border-border pt-2.5 text-center text-xs">
+                  <div>
+                    <p className="font-semibold text-emerald-600 dark:text-emerald-400">
+                      {analytics.overview.totalPresent}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">Present</p>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-rose-600 dark:text-rose-400">
+                      {analytics.overview.totalAbsent}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">Absent</p>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-amber-600 dark:text-amber-400">
+                      {analytics.overview.totalLate}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">Late</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </DashCard>
+        </div>
+
+        {/* Secondary Graphs Row */}
+        <div className="grid gap-4 lg:grid-cols-3">
+          <DashCard
+            title="Class-wise Comparison"
+            subtitle="Present, absent & late marks by class"
+            icon={BarChart3}
+            className="lg:col-span-2"
             action={
-              <Button variant="outline" size="sm" onClick={() => router.push('/attendance/reports')}>
-                View Reports
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push('/attendance/analytics')}
+              >
+                Deep dive <ArrowRight className="ml-1 h-3.5 w-3.5" />
               </Button>
             }
           >
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-foreground">
-                    <th className="py-3 pr-3 font-medium whitespace-nowrap">Student</th>
-                    <th className="px-3 py-3 font-medium whitespace-nowrap">Class</th>
-                    <th className="px-3 py-3 font-medium whitespace-nowrap">Morning</th>
-                    <th className="py-3 pl-3 font-medium whitespace-nowrap">Afternoon</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {isLoading ? (
-                    <tr>
-                      <td colSpan={4} className="py-8 text-center text-muted-foreground">
-                        Loading today&apos;s attendance...
-                      </td>
-                    </tr>
-                  ) : absentToday.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="py-8 text-center text-muted-foreground">
-                        No absentees recorded today.
-                      </td>
-                    </tr>
-                  ) : (
-                    absentToday.slice(0, 8).map((rec) => (
-                      <tr key={rec._id} className="border-b border-border/50 last:border-0">
-                        <td className="py-3 pr-3 font-medium whitespace-nowrap">
-                          {rec.studentId?.name || 'Unknown Student'}
-                          {rec.studentId?.rollNumber ? (
-                            <span className="ml-2 text-xs text-muted-foreground">
-                              #{rec.studentId.rollNumber}
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="px-3 py-3 text-muted-foreground whitespace-nowrap">
-                          {rec.classId
-                            ? `${rec.classId.className} - ${rec.classId.section}`
-                            : '—'}
-                        </td>
-                        <td className="px-3 py-3 whitespace-nowrap">
-                          <Badge
-                            variant="outline"
-                            className={getStatusBadgeClasses(rec.session?.morning?.status)}
-                          >
-                            {rec.session?.morning?.status || '—'}
-                          </Badge>
-                        </td>
-                        <td className="py-3 pl-3 whitespace-nowrap">
-                          <Badge
-                            variant="outline"
-                            className={getStatusBadgeClasses(rec.session?.afternoon?.status)}
-                          >
-                            {rec.session?.afternoon?.status || '—'}
-                          </Badge>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+            {analytics.classBreakdown.length === 0 ? (
+              <div className="flex h-[230px] items-center justify-center text-sm text-muted-foreground">
+                {isLoading ? 'Loading class metrics...' : 'No class data for this range.'}
+              </div>
+            ) : (
+              <BarTrend
+                data={analytics.classBreakdown}
+                xKey="label"
+                series={[
+                  { key: 'present', color: 'hsl(152 69% 45%)', name: 'Present' },
+                  { key: 'absent', color: 'hsl(347 77% 58%)', name: 'Absent' },
+                  { key: 'late', color: 'hsl(38 92% 50%)', name: 'Late' },
+                ]}
+                height={230}
+              />
+            )}
           </DashCard>
+
+          <DashCard
+            title="Morning vs Afternoon"
+            subtitle="Session split comparison"
+            icon={CalendarCheck}
+          >
+            {analytics.overview.totalSessions === 0 ? (
+              <div className="flex h-[230px] items-center justify-center text-sm text-muted-foreground">
+                {isLoading ? 'Loading...' : 'No session split data yet.'}
+              </div>
+            ) : (
+              <BarTrend
+                data={sessionBarData}
+                xKey="session"
+                series={[
+                  { key: 'present', color: 'hsl(152 69% 45%)', name: 'Present' },
+                  { key: 'absent', color: 'hsl(347 77% 58%)', name: 'Absent' },
+                  { key: 'late', color: 'hsl(38 92% 50%)', name: 'Late' },
+                ]}
+                height={230}
+              />
+            )}
+          </DashCard>
+        </div>
+
+        {/* Operational Row: Today's Class Roll Call + Absentee Table */}
+        <DashCard
+          title="Today's Class Roll-Call Status"
+          subtitle="Track which classes have morning or afternoon attendance completed today"
+          icon={BookOpen}
+          action={
+            <Button variant="outline" size="sm" onClick={() => router.push('/attendance')}>
+              Open Roll Call
+            </Button>
+          }
+        >
+          {isLoading ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Loading classes...</p>
+          ) : rollCallClasses.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              No classes found for this school.
+            </p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+              {rollCallClasses.map((cls) => {
+                const badge = getRollCallBadgeMeta(cls.rollCallStatus);
+                const amComplete =
+                  cls.totalStudents > 0 && cls.morningMarkedCount >= cls.totalStudents;
+                const pmComplete =
+                  cls.totalStudents > 0 && cls.afternoonMarkedCount >= cls.totalStudents;
+                const amPartial = !amComplete && cls.morningMarkedCount > 0;
+                const pmPartial = !pmComplete && cls.afternoonMarkedCount > 0;
+
+                return (
+                  <div
+                    key={cls._id}
+                    className="flex flex-col justify-between rounded-xl border border-border bg-surface-2 p-3.5 transition-colors hover:border-primary/40"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-semibold">
+                          {cls.className} - {cls.section}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {cls.staffId?.name || 'Unassigned'} · {cls.totalStudents} student
+                          {cls.totalStudents === 1 ? '' : 's'}
+                        </p>
+                      </div>
+                      <Badge variant="outline" className={badge.className}>
+                        {badge.label}
+                      </Badge>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-2.5 text-[11px]">
+                      <div className="flex items-center gap-3 text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <CheckCircle2
+                            className={cn(
+                              'h-3.5 w-3.5',
+                              amComplete
+                                ? 'text-emerald-500'
+                                : amPartial
+                                  ? 'text-amber-500'
+                                  : 'text-muted-foreground/40'
+                            )}
+                          />
+                          AM {cls.morningMarkedCount}/{cls.totalStudents}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <CheckCircle2
+                            className={cn(
+                              'h-3.5 w-3.5',
+                              pmComplete
+                                ? 'text-emerald-500'
+                                : pmPartial
+                                  ? 'text-amber-500'
+                                  : 'text-muted-foreground/40'
+                            )}
+                          />
+                          PM {cls.afternoonMarkedCount}/{cls.totalStudents}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => router.push(`/attendance?classId=${cls._id}`)}
+                        className="font-semibold text-primary hover:underline"
+                      >
+                        {cls.markedDocs > 0 ? 'Update' : 'Mark'} →
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </DashCard>
+
+        <DashCard
+          title="Absent Students Today"
+          subtitle="Morning or afternoon absences flagged for follow-up"
+          icon={Users}
+          action={
+            <Button variant="outline" size="sm" onClick={() => router.push('/attendance/reports')}>
+              View Reports
+            </Button>
+          }
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-foreground">
+                  <th className="py-3 pr-3 font-medium whitespace-nowrap">Student</th>
+                  <th className="px-3 py-3 font-medium whitespace-nowrap">Class</th>
+                  <th className="px-3 py-3 font-medium whitespace-nowrap">Morning</th>
+                  <th className="py-3 pl-3 font-medium whitespace-nowrap">Afternoon</th>
+                </tr>
+              </thead>
+              <tbody>
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={4} className="py-8 text-center text-muted-foreground">
+                      Loading today&apos;s attendance...
+                    </td>
+                  </tr>
+                ) : absentToday.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-8 text-center text-muted-foreground">
+                      No absentees recorded today.
+                    </td>
+                  </tr>
+                ) : (
+                  absentToday.slice(0, 8).map((rec) => (
+                    <tr key={rec._id} className="border-b border-border/50 last:border-0">
+                      <td className="py-3 pr-3 font-medium whitespace-nowrap">
+                        {rec.studentId?.name || 'Unknown Student'}
+                        {rec.studentId?.rollNumber ? (
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            #{rec.studentId.rollNumber}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="px-3 py-3 text-muted-foreground whitespace-nowrap">
+                        {rec.classId
+                          ? `${rec.classId.className} - ${rec.classId.section}`
+                          : '—'}
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <Badge
+                          variant="outline"
+                          className={getStatusBadgeClasses(rec.session?.morning?.status)}
+                        >
+                          {rec.session?.morning?.status || '—'}
+                        </Badge>
+                      </td>
+                      <td className="py-3 pl-3 whitespace-nowrap">
+                        <Badge
+                          variant="outline"
+                          className={getStatusBadgeClasses(rec.session?.afternoon?.status)}
+                        >
+                          {rec.session?.afternoon?.status || '—'}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </DashCard>
       </div>
     </DashboardFrame>
   );

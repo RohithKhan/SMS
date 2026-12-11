@@ -413,8 +413,8 @@ export default function StaffAttendancePage() {
                                     ? val === 'PRESENT'
                                       ? 'bg-emerald-500 text-white'
                                       : val === 'LATE'
-                                      ? 'bg-amber-500 text-white'
-                                      : 'bg-rose-500 text-white'
+                                        ? 'bg-amber-500 text-white'
+                                        : 'bg-rose-500 text-white'
                                     : 'text-muted-foreground hover:text-foreground'
                                 )}
                               >

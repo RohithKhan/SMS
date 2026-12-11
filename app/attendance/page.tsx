@@ -443,9 +443,8 @@ export default function AttendancePage() {
       const summary = res.data?.result;
       setFeedback({
         type: 'success',
-        message: `Saved ${selectedSession} attendance for ${recordsToSave.length} student(s)${
-          summary ? ` (${summary.upsertedCount} created, ${summary.modifiedCount} updated)` : ''
-        }.`,
+        message: `Saved ${selectedSession} attendance for ${recordsToSave.length} student(s)${summary ? ` (${summary.upsertedCount} created, ${summary.modifiedCount} updated)` : ''
+          }.`,
       });
       await fetchClassRosterAndAttendance();
     } catch (error: any) {
@@ -943,8 +942,8 @@ export default function AttendancePage() {
                                         ? statusOption === 'PRESENT'
                                           ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
                                           : statusOption === 'ABSENT'
-                                          ? 'border-rose-600 bg-rose-600 text-white shadow-sm'
-                                          : 'border-amber-500 bg-amber-500 text-white shadow-sm'
+                                            ? 'border-rose-600 bg-rose-600 text-white shadow-sm'
+                                            : 'border-amber-500 bg-amber-500 text-white shadow-sm'
                                         : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
                                     )}
                                   >
@@ -1260,8 +1259,8 @@ export default function AttendancePage() {
                       isLoadingCreateStudents
                         ? 'Loading students...'
                         : createStudents.length === 0
-                        ? 'No students in class'
-                        : 'Select student'
+                          ? 'No students in class'
+                          : 'Select student'
                     }
                   />
                 </SelectTrigger>
