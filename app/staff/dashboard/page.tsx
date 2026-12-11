@@ -176,7 +176,6 @@ export default function StaffDashboardPage() {
     <DashboardFrame
       brandGradient="from-teal-500 to-cyan-400"
       portalLabel="Staff / Teacher"
-<<<<<<< HEAD
       navSections={navSections}
       searchPlaceholder="Search classes, students, assignments…"
       profileName={profileName}
@@ -447,112 +446,6 @@ export default function StaffDashboardPage() {
           )}
         </DashCard>
       </div>
-=======
-      navSections={NAV}
-      searchPlaceholder="Search classes, students, assignments…"
-      profileName="Ms. Tan"
-      profileInitials="MT"
-      notifications={[
-        { title: '24 grades due Friday', sub: 'Reminder · 1h ago' },
-        { title: 'Parent messaged about project', sub: 'Aria’s parent · 3h ago' },
-        { title: 'Resource request approved', sub: 'Library · 5h ago' },
-      ]}
-    >
-      <DashHeader
-        title="Teacher Workspace"
-        subtitle="Your classes, grading and communications"
-        actions={
-          <>
-            <Button variant="outline" size="sm"><Download className="mr-1.5 h-4 w-4" /> Export</Button>
-            <Button size="sm"><Plus className="mr-1.5 h-4 w-4" /> New Assignment</Button>
-          </>
-        }
-      />
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard index={0} label="Today's Classes" value="5" delta="3 remaining" icon={BookOpen} accent="from-teal-500 to-cyan-400" />
-        <StatCard index={1} label="Attendance" value="96.2%" delta="+1.1%" icon={CalendarCheck} accent="from-cyan-500 to-teal-400" />
-        <StatCard index={2} label="Assignments" value="24" delta="Due Friday" trend="down" icon={ClipboardList} accent="from-teal-500 to-emerald-400" />
-        <StatCard index={3} label="Avg Class Score" value="82.6%" delta="+3.1%" icon={Award} accent="from-emerald-500 to-cyan-400" />
-      </div>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <DashCard title="Today's Schedule" subtitle="5 events" icon={Clock} className="lg:col-span-2">
-          <div className="space-y-3">
-            {TODAY.map((s) => (
-              <div key={s.time} className="flex items-center gap-3 rounded-xl border border-border bg-surface-2 p-3 transition-colors hover:bg-accent">
-                <span className="w-12 shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">{s.time}</span>
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${s.tone}`}>
-                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{s.title}</p>
-                  <p className="text-xs text-muted-foreground">{s.room}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </DashCard>
-
-        <DashCard title="My Classes" subtitle="Student distribution" icon={BookOpen}>
-          <DonutChart data={CLASS_PIE} height={220} />
-        </DashCard>
-      </div>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <DashCard title="Weekly Attendance" subtitle="Present rate by day (%)" icon={CalendarCheck} className="lg:col-span-2">
-          <BarTrend
-            data={WEEK_ATT}
-            xKey="day"
-            series={[{ key: 'present', color: 'hsl(175 65% 40%)', maxBarSize: 36 }]}
-            height={200}
-          />
-        </DashCard>
-
-        <DashCard title="Performance Trend" subtitle="Avg class score over time" icon={TrendingUp}>
-          <LineTrend
-            data={SCORE_TREND}
-            xKey="month"
-            series={[{ key: 'score', color: 'hsl(175 65% 40%)', name: 'Avg Score' }]}
-            height={200}
-          />
-        </DashCard>
-      </div>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <DashCard title="Assignments" subtitle="Grading status" icon={ClipboardList} className="lg:col-span-2">
-          <div className="divide-y divide-border/50">
-            {ASSIGNMENTS.map((a) => (
-              <div key={a.title} className="flex items-center justify-between py-3">
-                <div>
-                  <p className="text-sm font-medium">{a.title}</p>
-                  <p className="text-xs text-muted-foreground">{a.class} · Due {a.due}</p>
-                </div>
-                <Badge variant={a.status === 'Graded' ? 'default' : 'secondary'} className={a.status === 'Graded' ? 'bg-chart-5/15 text-chart-5 hover:bg-chart-5/15' : 'bg-chart-4/15 text-chart-4 hover:bg-chart-4/15'}>
-                  {a.status}
-                </Badge>
-              </div>
-            ))}
-          </div>
-        </DashCard>
-
-        <DashCard title="Recent Activities" icon={MessageSquare}>
-          <div className="divide-y divide-border/50">
-            <ActivityRow actor="You" action="marked" target="Grade 9-A attendance" time="4m ago" tone="bg-chart-5" />
-            <ActivityRow actor="System" action="reminded" target="24 grades due Friday" time="1h ago" tone="bg-chart-4" />
-            <ActivityRow actor="Parent" action="messaged about" target="Project deadline" time="3h ago" tone="bg-chart-1" />
-            <ActivityRow actor="Library" action="approved" target="Your resource request" time="5h ago" tone="bg-muted-foreground" />
-          </div>
-        </DashCard>
-      </div>
-
-      <div className="mt-4">
-        <EmptyBlock
-          title="Module content lives here"
-          description="Each sidebar item — My Classes, Attendance, Assignments, Students, Profile — maps to an independent module page."
-        />
-      </div>
->>>>>>> bfefa434a364e8e9d8f2a09de888a59840bf1070
     </DashboardFrame>
   );
 }
