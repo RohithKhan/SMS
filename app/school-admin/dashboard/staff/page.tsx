@@ -1,47 +1,23 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
-import {
-  LayoutDashboard, Users, GraduationCap, BookOpen, Wallet,
-  BarChart3, Settings, CalendarCheck, Megaphone, CalendarDays,
-  Plus, Search, UserPlus
-} from 'lucide-react';
-import { DashboardFrame, DashHeader, type NavSection } from '@/components/dashboard/frame';
-import { DashCard } from '@/components/dashboard/primitives';
+import { Search, ShieldBan, ShieldCheck, UserPlus, Users } from 'lucide-react';
+import { DashboardFrame, DashHeader } from '@/components/dashboard/frame';
+import { DashCard, StatCard } from '@/components/dashboard/primitives';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { CreateSchoolStaffSheet } from '@/components/dashboard/school-admin/create-school-staff-sheet';
-
-const NAV: NavSection[] = [
-  {
-    label: 'Overview',
-    items: [
-      { label: 'Dashboard', icon: LayoutDashboard, href: '/school-admin/dashboard' },
-      { label: 'Students', icon: GraduationCap, href: '#' },
-      { label: 'Staff', icon: Users, href: '/school-admin/dashboard/staff' },
-    ],
-  },
-  {
-    label: 'Manage',
-    items: [
-      { label: 'Academics', icon: BookOpen, href: '#' },
-      { label: 'Finances', icon: Wallet, href: '#' },
-      { label: 'Attendance', icon: CalendarCheck, href: '#' },
-      { label: 'Timetable', icon: CalendarDays, href: '#' },
-    ],
-  },
-  {
-    label: 'Administration',
-    items: [
-      { label: 'Announcements', icon: Megaphone, href: '#' },
-      { label: 'Reports', icon: BarChart3, href: '#' },
-      { label: 'Settings', icon: Settings, href: '#' },
-    ],
-  },
-];
+import { SCHOOL_ADMIN_NAV } from '@/components/dashboard/school-admin/school-admin-shared';
 
 interface IStaff {
   _id: string;
@@ -56,83 +32,167 @@ export default function SchoolStaffPage() {
   const router = useRouter();
   const [profileName, setProfileName] = useState('Admin');
   const [profileInitials, setProfileInitials] = useState('AD');
-  
+
   const [staffList, setStaffList] = useState<IStaff[]>([]);
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [isLoading, setIsLoading] = useState(true);
   const [isStaffSheetOpen, setIsStaffSheetOpen] = useState(false);
   const [refresh, setRefresh] = useState(0);
 
-  useEffect(() => {
-    const fetchStaffAndProfile = async () => {
-      const token = localStorage.getItem('schoolToken');
-      if (!token) {
+  const fetchStaffAndProfile = useCallback(async () => {
+    const token = localStorage.getItem('schoolToken');
+    if (!token) {
+      router.push('/login/school-admin');
+      return;
+    }
+
+    const headers = { Authorization: `Bearer ${token}` };
+
+    try {
+      setIsLoading(true);
+      const [profileRes, staffRes] = await Promise.all([
+        axios.get(`${process.env.NEXT_PUBLIC_URL}/school/profile`, { headers }),
+        axios.get(`${process.env.NEXT_PUBLIC_URL}/school/get/all/staff`, {
+          headers,
+          params: {
+            ...(search.trim() ? { search: search.trim() } : {}),
+            ...(roleFilter !== 'ALL' ? { role: roleFilter } : {}),
+            ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
+          },
+        }),
+      ]);
+
+      if (profileRes.data?.admin) {
+        const name = profileRes.data.admin.name || 'Admin';
+        setProfileName(name);
+        setProfileInitials(name.substring(0, 2).toUpperCase());
+      }
+      setStaffList(staffRes.data?.staff || []);
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        localStorage.removeItem('schoolToken');
         router.push('/login/school-admin');
-        return;
       }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [router, search, roleFilter, statusFilter]);
 
-      try {
-        setIsLoading(true);
-        // Fetch Profile
-        const profileRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/school/profile`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (profileRes.data?.admin) {
-          const name = profileRes.data.admin.name || 'Admin';
-          setProfileName(name);
-          setProfileInitials(name.substring(0, 2).toUpperCase());
-        }
+  useEffect(() => {
+    const t = setTimeout(() => {
+      fetchStaffAndProfile();
+    }, 200);
+    return () => clearTimeout(t);
+  }, [fetchStaffAndProfile, refresh]);
 
-        // Fetch Staff List
-        const staffRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/school/get/all/staff`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (staffRes.data?.staff) {
-          setStaffList(staffRes.data.staff);
-        }
-      } catch (error) {
-        console.error('Failed to fetch data', error);
-        if (axios.isAxiosError(error) && error.response?.status === 401) {
-          localStorage.removeItem('schoolToken');
-          router.push('/login/school-admin');
-        }
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  const handleToggleBlock = async (id: string) => {
+    const token = localStorage.getItem('schoolToken');
+    if (!token) return;
 
-    fetchStaffAndProfile();
-  }, [router, refresh]);
+    try {
+      await axios.put(
+        `${process.env.NEXT_PUBLIC_URL}/school/staff/${id}/block`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setRefresh((r) => r + 1);
+    } catch (err) {
+      console.error('Failed to update staff status', err);
+    }
+  };
+
+  const activeCount = staffList.filter((s) => !s.isblocked).length;
+  const blockedCount = staffList.filter((s) => s.isblocked).length;
 
   return (
     <DashboardFrame
       brandGradient="from-emerald-500 to-teal-400"
       portalLabel="School Admin"
-      navSections={NAV}
-      searchPlaceholder="Search staff, students…"
+      navSections={SCHOOL_ADMIN_NAV}
+      searchPlaceholder="Search staff…"
       profileName={profileName}
       profileInitials={profileInitials}
       notifications={[]}
     >
       <DashHeader
         title="Staff Directory"
-        subtitle="Manage all teachers and administrative staff"
+        subtitle="Manage all teachers, coordinators, and administrative staff"
         actions={
-          <div className="flex gap-2">
-            <Button size="sm" onClick={() => setIsStaffSheetOpen(true)}>
-              <UserPlus className="mr-1.5 h-4 w-4" /> Add Staff
-            </Button>
-          </div>
+          <Button size="sm" onClick={() => setIsStaffSheetOpen(true)}>
+            <UserPlus className="mr-1.5 h-4 w-4" /> Add Staff
+          </Button>
         }
       />
 
-      <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search staff by name or email..." className="pl-9" />
-        </div>
+      <div className="mb-5 grid gap-4 sm:grid-cols-3">
+        <StatCard
+          index={0}
+          label="Listed Staff"
+          value={String(staffList.length)}
+          delta="Matching filters"
+          icon={Users}
+          accent="from-emerald-500 to-teal-400"
+        />
+        <StatCard
+          index={1}
+          label="Active Accounts"
+          value={String(activeCount)}
+          delta="Enabled access"
+          icon={ShieldCheck}
+          accent="from-teal-500 to-cyan-400"
+        />
+        <StatCard
+          index={2}
+          label="Blocked Accounts"
+          value={String(blockedCount)}
+          delta="Suspended access"
+          trend={blockedCount > 0 ? 'down' : 'up'}
+          icon={ShieldBan}
+          accent="from-rose-500 to-orange-400"
+        />
       </div>
 
-      <DashCard title="All Staff" className="mt-4">
+      <DashCard title="All Staff" subtitle="Database search by name, email, role, or designation">
+        <div className="mb-5 grid gap-3 sm:grid-cols-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name, email, role…"
+              className="pl-9"
+            />
+          </div>
+
+          <Select value={roleFilter} onValueChange={setRoleFilter}>
+            <SelectTrigger>
+              <SelectValue placeholder="All Roles" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Roles</SelectItem>
+              <SelectItem value="teacher">Teacher</SelectItem>
+              <SelectItem value="staff">Staff</SelectItem>
+              <SelectItem value="attendance_cell">Attendance Cell</SelectItem>
+              <SelectItem value="examination_cell">Examination Cell</SelectItem>
+              <SelectItem value="management">Management</SelectItem>
+              <SelectItem value="admin">School Admin</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger>
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Statuses</SelectItem>
+              <SelectItem value="ACTIVE">Active</SelectItem>
+              <SelectItem value="BLOCKED">Blocked</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -142,40 +202,62 @@ export default function SchoolStaffPage() {
                 <th className="pb-3 font-medium">Role</th>
                 <th className="pb-3 font-medium">Designation</th>
                 <th className="pb-3 font-medium">Status</th>
-                <th className="pb-3 font-medium">Actions</th>
+                <th className="pb-3 text-right font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-muted-foreground">Loading staff members...</td>
+                  <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                    Loading staff members…
+                  </td>
                 </tr>
               ) : staffList.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-muted-foreground">No staff found.</td>
+                  <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                    No staff found matching your filter.
+                  </td>
                 </tr>
               ) : (
                 staffList.map((s) => (
-                  <tr key={s._id} className="border-b border-border/50 last:border-0 hover:bg-muted/50 transition-colors">
+                  <tr
+                    key={s._id}
+                    className="border-b border-border/50 transition-colors last:border-0 hover:bg-muted/50"
+                  >
                     <td className="py-3 font-medium">{s.name}</td>
                     <td className="py-3 text-muted-foreground">{s.email}</td>
-                    <td className="py-3 capitalize text-muted-foreground">{s.role}</td>
-                    <td className="py-3 text-muted-foreground">{s.designation || '-'}</td>
+                    <td className="py-3 capitalize text-muted-foreground">
+                      {s.role.replace(/_/g, ' ')}
+                    </td>
+                    <td className="py-3 text-muted-foreground">{s.designation || '—'}</td>
                     <td className="py-3">
                       {s.isblocked ? (
-                        <Badge variant="destructive" className="bg-destructive/15 text-destructive hover:bg-destructive/15">
+                        <Badge variant="destructive" className="bg-destructive/15 text-destructive">
                           Blocked
                         </Badge>
                       ) : (
-                        <Badge variant="default" className="bg-chart-5/15 text-chart-5 hover:bg-chart-5/15">
+                        <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
                           Active
                         </Badge>
                       )}
                     </td>
-                    <td className="py-3">
-                      <Button variant="outline" size="sm" onClick={() => router.push(`/school-admin/dashboard/staff/${s._id}`)}>
-                        View
-                      </Button>
+                    <td className="py-3 text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleToggleBlock(s._id)}
+                        >
+                          {s.isblocked ? 'Unblock' : 'Block'}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => router.push(`/school-admin/dashboard/staff/${s._id}`)}
+                        >
+                          View
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -188,7 +270,7 @@ export default function SchoolStaffPage() {
       <CreateSchoolStaffSheet
         open={isStaffSheetOpen}
         onOpenChange={setIsStaffSheetOpen}
-        onSuccess={() => setRefresh(prev => prev + 1)}
+        onSuccess={() => setRefresh((prev) => prev + 1)}
       />
     </DashboardFrame>
   );

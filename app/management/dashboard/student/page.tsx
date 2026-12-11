@@ -7,13 +7,14 @@ import {
   LayoutDashboard, Users, GraduationCap, Briefcase, BarChart3,
   Settings, TrendingUp, Award, DollarSign, Building2,
   Plus, Download, FileText, PieChart as PieIcon, BookOpen,
-  Search, ShieldCheck, Mail, ArrowRight, ChevronLeft, ChevronRight
+  Search, ShieldCheck, Mail, ArrowRight, ChevronLeft, ChevronRight, Edit3
 } from 'lucide-react';
 import { DashboardFrame, DashHeader, type NavSection } from '@/components/dashboard/frame';
 import { DashCard, StatCard } from '@/components/dashboard/primitives';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CreateStudentSheet } from '@/components/dashboard/management/create-student-sheet';
+import { EditStudentSheet } from '@/components/dashboard/management/edit-student-sheet';
 
 const NAV: NavSection[] = [
   {
@@ -28,9 +29,9 @@ const NAV: NavSection[] = [
   {
     label: 'Insights',
     items: [
-      { label: 'Departments', icon: Briefcase, href: '#' },
-      { label: 'Reports', icon: FileText, href: '#' },
-      { label: 'Settings', icon: Settings, href: '#' },
+      { label: 'Departments', icon: Briefcase, href: '/management/dashboard/departments' },
+      { label: 'Reports', icon: FileText, href: '/management/dashboard/reports' },
+      { label: 'Settings', icon: Settings, href: '/management/dashboard/settings' },
     ],
   },
 ];
@@ -58,6 +59,8 @@ export default function ManagementStudentPage() {
   
   const [isLoading, setIsLoading] = useState(true);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [editingStudent, setEditingStudent] = useState<any>(null);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   
   const fetchStudentData = useCallback(async (pageToFetch = 1) => {
@@ -125,6 +128,22 @@ export default function ManagementStudentPage() {
   const handlePrevPage = () => {
     if (pagination.page > 1) {
       fetchStudentData(pagination.page - 1);
+    }
+  };
+
+  const handleOpenEdit = async (studentId: string) => {
+    const token = localStorage.getItem('managementToken');
+    if (!token) return;
+    try {
+      const res = await axios.get(`${process.env.NEXT_PUBLIC_URL}/management/get/student/${studentId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.data?.student) {
+        setEditingStudent(res.data.student);
+        setIsEditOpen(true);
+      }
+    } catch (err) {
+      console.error('Failed to load student for edit', err);
     }
   };
 
@@ -214,10 +233,21 @@ export default function ManagementStudentPage() {
                       </span>
                     </td>
                     <td className="py-3 text-right">
-                      <Button variant="ghost" size="icon" onClick={() => router.push(`/management/dashboard/student/${s._id}`)}>
-                        <ArrowRight className="h-4 w-4" />
-                        <span className="sr-only">View Details</span>
-                      </Button>
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleOpenEdit(s._id)}
+                          title="Edit student"
+                        >
+                          <Edit3 className="h-4 w-4" />
+                          <span className="sr-only">Edit Student</span>
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => router.push(`/management/dashboard/student/${s._id}`)}>
+                          <ArrowRight className="h-4 w-4" />
+                          <span className="sr-only">View Details</span>
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -248,6 +278,13 @@ export default function ManagementStudentPage() {
         open={isSheetOpen}
         onOpenChange={setIsSheetOpen}
         onSuccess={() => fetchStudentData(1)}
+      />
+
+      <EditStudentSheet
+        open={isEditOpen}
+        onOpenChange={setIsEditOpen}
+        student={editingStudent}
+        onSuccess={() => fetchStudentData(pagination.page)}
       />
     </DashboardFrame>
   );

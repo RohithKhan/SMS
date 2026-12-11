@@ -1,17 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import axios from 'axios';
 import {
   LayoutDashboard, Users, GraduationCap, Briefcase, BarChart3,
   Settings, TrendingUp, Award, DollarSign, Building2,
   FileText, PieChart as PieIcon, BookOpen, ArrowLeft, Mail,
-  ShieldCheck, Phone, MapPin, Calendar, Clock, Lock, Droplet
+  ShieldCheck, Phone, MapPin, Calendar, Clock, Lock, Droplet, Edit3
 } from 'lucide-react';
 import { DashboardFrame, DashHeader, type NavSection } from '@/components/dashboard/frame';
 import { DashCard } from '@/components/dashboard/primitives';
 import { Button } from '@/components/ui/button';
+import { EditStudentSheet } from '@/components/dashboard/management/edit-student-sheet';
 import { format } from 'date-fns';
 
 const NAV: NavSection[] = [
@@ -27,9 +28,9 @@ const NAV: NavSection[] = [
   {
     label: 'Insights',
     items: [
-      { label: 'Departments', icon: Briefcase, href: '#' },
-      { label: 'Reports', icon: FileText, href: '#' },
-      { label: 'Settings', icon: Settings, href: '#' },
+      { label: 'Departments', icon: Briefcase, href: '/management/dashboard/departments' },
+      { label: 'Reports', icon: FileText, href: '/management/dashboard/reports' },
+      { label: 'Settings', icon: Settings, href: '/management/dashboard/settings' },
     ],
   },
 ];
@@ -44,49 +45,48 @@ export default function ManagementStudentDetailPage() {
   
   const [studentDetails, setStudentDetails] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+
+  const fetchStudentAndProfile = useCallback(async () => {
+    const token = localStorage.getItem('managementToken');
+    if (!token) {
+      router.push('/login/management');
+      return;
+    }
+
+    if (!studentId) return;
+
+    try {
+      setIsLoading(true);
+      const profileRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/management/profile`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (profileRes.data?.admin) {
+        const name = profileRes.data.admin.name || 'Management';
+        setProfileName(name);
+        setProfileInitials(name.substring(0, 2).toUpperCase());
+      }
+
+      const studentRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/management/get/student/${studentId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (studentRes.data?.student) {
+        setStudentDetails(studentRes.data.student);
+      }
+    } catch (error) {
+      console.error('Failed to fetch data', error);
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        localStorage.removeItem('managementToken');
+        router.push('/login/management');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [router, studentId]);
 
   useEffect(() => {
-    const fetchStudentAndProfile = async () => {
-      const token = localStorage.getItem('managementToken');
-      if (!token) {
-        router.push('/login/management');
-        return;
-      }
-
-      if (!studentId) return;
-
-      try {
-        setIsLoading(true);
-        // Fetch Profile
-        const profileRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/management/profile`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (profileRes.data?.admin) {
-          const name = profileRes.data.admin.name || 'Management';
-          setProfileName(name);
-          setProfileInitials(name.substring(0, 2).toUpperCase());
-        }
-
-        // Fetch Student Details
-        const studentRes = await axios.get(`${process.env.NEXT_PUBLIC_URL}/management/get/student/${studentId}`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (studentRes.data?.student) {
-          setStudentDetails(studentRes.data.student);
-        }
-      } catch (error) {
-        console.error('Failed to fetch data', error);
-        if (axios.isAxiosError(error) && error.response?.status === 401) {
-          localStorage.removeItem('managementToken');
-          router.push('/login/management');
-        }
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     fetchStudentAndProfile();
-  }, [router, studentId]);
+  }, [fetchStudentAndProfile]);
 
   return (
     <DashboardFrame
@@ -102,9 +102,16 @@ export default function ManagementStudentDetailPage() {
         title={studentDetails ? `Student Profile: ${studentDetails.name}` : "Student Details"}
         subtitle={studentDetails ? "View complete student records and enrollment information" : "Loading..."}
         actions={
-          <Button variant="outline" size="sm" onClick={() => router.push(`/management/dashboard/student`)}>
-            <ArrowLeft className="mr-1.5 h-4 w-4" /> Back to Students
-          </Button>
+          <div className="flex items-center gap-2">
+            {studentDetails && (
+              <Button size="sm" onClick={() => setIsEditOpen(true)}>
+                <Edit3 className="mr-1.5 h-4 w-4" /> Edit Student
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={() => router.push(`/management/dashboard/student`)}>
+              <ArrowLeft className="mr-1.5 h-4 w-4" /> Back to Students
+            </Button>
+          </div>
         }
       />
 
@@ -239,6 +246,13 @@ export default function ManagementStudentDetailPage() {
           </DashCard>
         </div>
       )}
+
+      <EditStudentSheet
+        open={isEditOpen}
+        onOpenChange={setIsEditOpen}
+        student={studentDetails}
+        onSuccess={fetchStudentAndProfile}
+      />
     </DashboardFrame>
   );
 }

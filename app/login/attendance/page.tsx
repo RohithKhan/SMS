@@ -1,5 +1,8 @@
 'use client';
 
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import axios from 'axios';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowLeft, GraduationCap, CalendarCheck, CheckCircle2, Clock } from 'lucide-react';
@@ -8,6 +11,38 @@ import { GradientBlob, BlueprintGrid } from '@/components/site/backgrounds';
 import { ThemeSwitcher } from '@/components/site/theme-switcher';
 
 export default function AttendanceLogin() {
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError('');
+    setIsLoading(true);
+
+    const formData = new FormData(e.currentTarget);
+    const email = formData.get('email') as string;
+    const password = formData.get('password') as string;
+
+    try {
+      const res = await axios.post(`${process.env.NEXT_PUBLIC_URL}/attendance/login`, {
+        email,
+        password,
+      });
+
+      if (res.data?.token) {
+        localStorage.setItem('attendanceToken', res.data.token);
+        router.push('/attendance/dashboard');
+      } else {
+        setError('Login failed. Please check your credentials.');
+      }
+    } catch (err: any) {
+      console.error('Login error', err);
+      setError(err.response?.data?.message || 'An error occurred during login.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
       <div className="grid min-h-screen lg:grid-cols-2">
@@ -111,11 +146,18 @@ export default function AttendanceLogin() {
             </motion.div>
 
             <div className="mt-8">
+              {error && (
+                <div className="mb-4 rounded-md bg-destructive/15 p-3 text-sm text-destructive">
+                  {error}
+                </div>
+              )}
               <LoginCard
                 portalName="Attendance Cell"
                 forgotPasswordHref="/forgot-password/attendance"
                 dashboardHref="/attendance/dashboard"
                 accentClass="from-sky-500 to-indigo-400"
+                onSubmit={handleLogin}
+                isLoading={isLoading}
               />
             </div>
           </div>

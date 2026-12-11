@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { GraduationCap, ChevronLeft, X, Menu, Search, Bell, ChevronDown, LogOut, User, Settings } from 'lucide-react';
+import { GraduationCap, ChevronLeft, X, Menu, Search, Bell, ChevronDown, LogOut, User, Settings, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -36,6 +36,8 @@ export function DashboardFrame({
   profileName,
   profileInitials,
   notifications,
+  rightPanel,
+  rightPanelLabel = 'AI Assistant',
   children,
 }: {
   brandGradient: string;
@@ -45,10 +47,13 @@ export function DashboardFrame({
   profileName: string;
   profileInitials: string;
   notifications: { title: string; sub: string }[];
+  rightPanel?: React.ReactNode;
+  rightPanelLabel?: string;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  const [mobileRightOpen, setMobileRightOpen] = React.useState(false);
 
   return (
     <div className="min-h-screen bg-background">
@@ -68,7 +73,8 @@ export function DashboardFrame({
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-border bg-surface-1 transition-transform duration-300 lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border bg-surface-1 transition-transform duration-300 lg:translate-x-0',
+          rightPanel ? 'w-64' : 'w-72',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
@@ -143,7 +149,7 @@ export function DashboardFrame({
       </aside>
 
       {/* Main */}
-      <div className="lg:pl-72">
+      <div className={cn(rightPanel ? 'lg:pl-64' : 'lg:pl-72')}>
         {/* Topbar */}
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur-md sm:px-6">
           <button
@@ -160,6 +166,18 @@ export function DashboardFrame({
           </div>
 
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            {rightPanel && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setMobileRightOpen(true)}
+                className="h-8 gap-1.5 rounded-full border-indigo-500/30 bg-indigo-500/10 px-3 text-xs font-medium text-indigo-600 hover:bg-indigo-500/15 dark:text-indigo-400 xl:hidden"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {rightPanelLabel}
+              </Button>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="relative flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent" aria-label="Notifications">
@@ -213,15 +231,61 @@ export function DashboardFrame({
           </div>
         </header>
 
-        <main className="px-4 py-6 sm:px-6 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {children}
-          </motion.div>
-        </main>
+        <div className={cn(rightPanel ? 'flex min-h-[calc(100vh-4rem)]' : '')}>
+          <main className={cn('px-4 py-6 sm:px-6', rightPanel ? 'min-w-0 flex-1' : 'lg:px-8')}>
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {children}
+            </motion.div>
+          </main>
+
+          {rightPanel && (
+            <div className="hidden xl:block xl:w-[340px] xl:shrink-0 xl:border-l xl:border-border xl:bg-surface-1/70">
+              <div className="sticky top-16 h-[calc(100vh-4rem)]">{rightPanel}</div>
+            </div>
+          )}
+        </div>
+
+        {/* Mobile / tablet slide-over right panel */}
+        <AnimatePresence>
+          {rightPanel && mobileRightOpen && (
+            <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setMobileRightOpen(false)}
+                className="fixed inset-0 z-40 bg-foreground/20 backdrop-blur-sm xl:hidden"
+              />
+              <motion.div
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                className="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-border bg-background shadow-2xl xl:hidden"
+              >
+                <div className="flex h-12 items-center justify-between border-b border-border px-4">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold">
+                    <Sparkles className="h-3.5 w-3.5 text-indigo-500" /> {rightPanelLabel}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => setMobileRightOpen(false)}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+                <div className="min-h-0 flex-1">{rightPanel}</div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

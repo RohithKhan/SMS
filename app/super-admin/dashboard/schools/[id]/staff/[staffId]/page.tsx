@@ -19,16 +19,16 @@ const NAV: NavSection[] = [
     items: [
       { label: 'Dashboard', icon: LayoutDashboard, href: '/super-admin/dashboard' },
       { label: 'Schools', icon: School, href: '/super-admin/dashboard/schools' },
-      { label: 'Subscriptions', icon: CreditCard, href: '#' },
+      { label: 'Subscriptions', icon: CreditCard, href: '/super-admin/dashboard/subscriptions' },
     ],
   },
   {
     label: 'Administration',
     items: [
-      { label: 'Platform Users', icon: Users, href: '#' },
-      { label: 'Reports', icon: BarChart3, href: '#' },
-      { label: 'System Monitoring', icon: Activity, href: '#' },
-      { label: 'Settings', icon: Settings, href: '#' },
+      { label: 'Platform Users', icon: Users, href: '/super-admin/dashboard/users' },
+      { label: 'Analytics', icon: BarChart3, href: '/super-admin/dashboard/analytics' },
+      { label: 'System Monitoring', icon: Activity, href: '/super-admin/dashboard/monitoring' },
+      { label: 'Settings', icon: Settings, href: '/super-admin/dashboard/settings' },
     ],
   },
 ];

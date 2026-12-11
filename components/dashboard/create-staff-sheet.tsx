@@ -100,6 +100,7 @@ export function CreateStaffSheet({ open, onOpenChange, onSuccess, schoolId, scho
                   <SelectItem value="staff">Staff</SelectItem>
                   <SelectItem value="attendance_cell">Attendance Cell</SelectItem>
                   <SelectItem value="examination_cell">Examination Cell</SelectItem>
+                  <SelectItem value="notice_management">Notice Management</SelectItem>
                   <SelectItem value="management">Management</SelectItem>
                 </SelectContent>
               </Select>

@@ -28,9 +28,9 @@ const NAV: NavSection[] = [
   {
     label: 'Insights',
     items: [
-      { label: 'Departments', icon: Briefcase, href: '#' },
-      { label: 'Reports', icon: FileText, href: '#' },
-      { label: 'Settings', icon: Settings, href: '#' },
+      { label: 'Departments', icon: Briefcase, href: '/management/dashboard/departments' },
+      { label: 'Reports', icon: FileText, href: '/management/dashboard/reports' },
+      { label: 'Settings', icon: Settings, href: '/management/dashboard/settings' },
     ],
   },
 ];

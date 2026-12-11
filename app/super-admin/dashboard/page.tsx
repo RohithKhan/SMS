@@ -1,71 +1,98 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import {
-  LayoutDashboard, School, CreditCard, Users, BarChart3,
-  Activity, Settings, ShieldCheck, Globe, Server, Database,
-  TrendingUp, Plus, Download, Filter, Building2, Zap,
+  ArrowRight,
+  BarChart3,
+  Building2,
+  Download,
+  GraduationCap,
+  Layers,
+  Percent,
+  Plus,
+  RefreshCw,
+  School,
+  ShieldCheck,
+  Sparkles,
+  TrendingUp,
+  Users,
 } from 'lucide-react';
 import { DashboardFrame, DashHeader, type NavSection } from '@/components/dashboard/frame';
-import { StatCard, DashCard, ActivityRow, EmptyBlock } from '@/components/dashboard/primitives';
+import { StatCard, DashCard } from '@/components/dashboard/primitives';
 import { AreaTrend, BarTrend, DonutChart } from '@/components/dashboard/charts';
 import { AddSchoolSheet } from '@/components/dashboard/add-school-sheet';
+import {
+  SuperAdminAiChatbot,
+  type SuperAdminOverviewMetrics,
+} from '@/components/dashboard/super-admin/super-admin-ai-chatbot';
+import { getSuperAdminNav } from '@/components/dashboard/super-admin/super-admin-shared';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 
-const NAV: NavSection[] = [
-  {
-    label: 'Overview',
-    items: [
-      { label: 'Dashboard', icon: LayoutDashboard, href: '/super-admin/dashboard' },
-      { label: 'Schools', icon: School, href: '/super-admin/dashboard/schools', badge: '24' },
-      { label: 'Subscriptions', icon: CreditCard, href: '#' },
-    ],
-  },
-  {
-    label: 'Administration',
-    items: [
-      { label: 'Platform Users', icon: Users, href: '#' },
-      { label: 'Reports', icon: BarChart3, href: '#' },
-      { label: 'System Monitoring', icon: Activity, href: '#' },
-      { label: 'Settings', icon: Settings, href: '#' },
-    ],
-  },
-];
+interface SchoolBreakdownItem {
+  _id: string;
+  schoolName: string;
+  schoolCode: string;
+  schoolType: string;
+  status: string;
+  city?: string;
+  state?: string;
+  studentCount: number;
+  staffCount: number;
+  classCount: number;
+  attendanceRate: number;
+  modules?: Record<string, boolean>;
+}
 
-const ENROLLMENT = [
-  { month: 'Jan', students: 42000, revenue: 142 },
-  { month: 'Feb', students: 42800, revenue: 148 },
-  { month: 'Mar', students: 43500, revenue: 152 },
-  { month: 'Apr', students: 44100, revenue: 158 },
-  { month: 'May', students: 44900, revenue: 164 },
-  { month: 'Jun', students: 45600, revenue: 169 },
-  { month: 'Jul', students: 46400, revenue: 175 },
-  { month: 'Aug', students: 47200, revenue: 181 },
-  { month: 'Sep', students: 48210, revenue: 186 },
-];
+interface ModuleAdoptionItem {
+  module: string;
+  enabled: number;
+  total: number;
+}
 
-const SUBSCRIPTIONS = [
-  { name: 'Enterprise', value: 8, fill: 'hsl(217 76% 45%)' },
-  { name: 'Professional', value: 12, fill: 'hsl(173 58% 40%)' },
-  { name: 'Starter', value: 4, fill: 'hsl(43 74% 56%)' },
-];
+interface StaffRoleItem {
+  role: string;
+  label: string;
+  count: number;
+  activeCount: number;
+  blockedCount: number;
+}
 
-const RECENT_SCHOOLS = [
-  { name: 'Lakeside International', plan: 'Enterprise', status: 'Active', date: '2 days ago' },
-  { name: 'Greenwood Academy', plan: 'Professional', status: 'Active', date: '1 week ago' },
-  { name: 'Hilltop Public School', plan: 'Starter', status: 'Trial', date: '2 weeks ago' },
-  { name: 'St. Aurora Convent', plan: 'Enterprise', status: 'Active', date: '3 weeks ago' },
-];
+interface TrendPoint {
+  date: string;
+  present: number;
+  absent: number;
+  late: number;
+  totalSessions: number;
+  rate: number;
+}
 
-const ACTIVITY = [
-  { actor: 'System', action: 'provisioned', target: 'Lakeside International', time: '2m ago', tone: 'bg-chart-5' },
-  { actor: 'A. Mehta', action: 'updated billing for', target: 'Northfield Academy', time: '18m ago', tone: 'bg-chart-1' },
-  { actor: 'System', action: 'flagged high latency on', target: 'Hilltop node', time: '1h ago', tone: 'bg-chart-4' },
-  { actor: 'J. Costa', action: 'rotated API keys for', target: 'Riverside cluster', time: '3h ago', tone: 'bg-muted-foreground' },
-];
+const EMPTY_OVERVIEW: SuperAdminOverviewMetrics = {
+  totalSchools: 0,
+  activeSchools: 0,
+  inactiveSchools: 0,
+  privateSchools: 0,
+  govtSchools: 0,
+  totalStudents: 0,
+  activeStudents: 0,
+  totalStaff: 0,
+  activeStaff: 0,
+  blockedStaff: 0,
+  totalClasses: 0,
+  platformAttendanceRate: 0,
+  todayAttendanceRate: 0,
+  pendingLeaves: 0,
+};
 
 export default function SuperAdminDashboard() {
   const router = useRouter();
@@ -73,184 +100,660 @@ export default function SuperAdminDashboard() {
   const [profileInitials, setProfileInitials] = useState('SA');
   const [isAddSchoolOpen, setIsAddSchoolOpen] = useState(false);
 
-  useEffect(() => {
-    const fetchProfile = async () => {
-      const token = localStorage.getItem('adminToken');
-      if (!token) {
-        router.push('/login/super-admin');
-        return;
-      }
-      try {
-        const res = await axios.get(`${process.env.NEXT_PUBLIC_URL}/admin/profile`, {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        });
-        const user = res.data.admin || res.data.user || res.data.existingUser || res.data;
-        if (user && user.name) {
-          setProfileName(user.name);
-          const nameParts = user.name.trim().split(' ');
-          const initials = nameParts.length > 1 
-            ? nameParts[0][0] + nameParts[1][0] 
+  const [overview, setOverview] = useState<SuperAdminOverviewMetrics>(EMPTY_OVERVIEW);
+  const [schoolBreakdown, setSchoolBreakdown] = useState<SchoolBreakdownItem[]>([]);
+  const [attendanceTrend, setAttendanceTrend] = useState<TrendPoint[]>([]);
+  const [moduleAdoption, setModuleAdoption] = useState<ModuleAdoptionItem[]>([]);
+  const [staffByRole, setStaffByRole] = useState<StaffRoleItem[]>([]);
+
+  const [schoolTypeFilter, setSchoolTypeFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [trendMode, setTrendMode] = useState<'rate' | 'counts'>('rate');
+  const [schoolChartMode, setSchoolChartMode] = useState<'people' | 'attendance'>('people');
+  const [aiTrigger, setAiTrigger] = useState<{ id: number; prompt: string } | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const navSections: NavSection[] = useMemo(
+    () => getSuperAdminNav(overview.totalSchools),
+    [overview.totalSchools]
+  );
+
+  const fetchDashboard = useCallback(async () => {
+    const token = localStorage.getItem('adminToken');
+    if (!token) {
+      router.push('/login/super-admin');
+      return;
+    }
+
+    const headers = { Authorization: `Bearer ${token}` };
+    const params: Record<string, string> = {};
+    if (schoolTypeFilter !== 'all') params.schoolType = schoolTypeFilter;
+    if (statusFilter !== 'all') params.status = statusFilter;
+
+    try {
+      setIsLoading(true);
+      setErrorMsg('');
+
+      const [profileRes, analyticsRes] = await Promise.all([
+        axios.get(`${process.env.NEXT_PUBLIC_URL}/admin/profile`, { headers }),
+        axios.get(`${process.env.NEXT_PUBLIC_URL}/admin/dashboard/analytics`, {
+          headers,
+          params,
+        }),
+      ]);
+
+      const user =
+        profileRes.data.admin ||
+        profileRes.data.user ||
+        profileRes.data.existingUser ||
+        profileRes.data;
+      if (user && user.name) {
+        setProfileName(user.name);
+        const nameParts = user.name.trim().split(' ');
+        const initials =
+          nameParts.length > 1
+            ? nameParts[0][0] + nameParts[1][0]
             : user.name.substring(0, 2);
-          setProfileInitials(initials.toUpperCase());
-        } else if (user && user.email) {
-          setProfileName(user.email);
-          setProfileInitials(user.email.substring(0, 2).toUpperCase());
-        }
-      } catch (error) {
-        console.error('Failed to fetch profile', error);
-        if (axios.isAxiosError(error) && error.response?.status === 401) {
-          localStorage.removeItem('adminToken');
-          router.push('/login/super-admin');
-        }
+        setProfileInitials(initials.toUpperCase());
+      } else if (user && user.email) {
+        setProfileName(user.email);
+        setProfileInitials(user.email.substring(0, 2).toUpperCase());
       }
-    };
-    fetchProfile();
-  }, [router]);
+
+      const data = analyticsRes.data?.data;
+      if (data) {
+        setOverview(data.overview || EMPTY_OVERVIEW);
+        setSchoolBreakdown(data.schoolBreakdown || []);
+        setAttendanceTrend(data.attendanceTrend || []);
+        setModuleAdoption(data.moduleAdoption || []);
+        setStaffByRole(data.staffByRole || []);
+      }
+    } catch (error: any) {
+      console.error('Failed to fetch super admin analytics', error);
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        localStorage.removeItem('adminToken');
+        router.push('/login/super-admin');
+      } else {
+        setErrorMsg(error.response?.data?.message || 'Failed to load platform analytics.');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [router, schoolTypeFilter, statusFilter]);
+
+  useEffect(() => {
+    fetchDashboard();
+  }, [fetchDashboard]);
+
+  const formattedTrend = useMemo(
+    () =>
+      attendanceTrend.map((d) => ({
+        ...d,
+        shortDate: d.date.slice(5),
+      })),
+    [attendanceTrend]
+  );
+
+  const schoolTypeDonut = useMemo(
+    () => [
+      { name: 'Private', value: overview.privateSchools, fill: 'hsl(217 76% 52%)' },
+      { name: 'Government', value: overview.govtSchools, fill: 'hsl(173 58% 42%)' },
+    ],
+    [overview.privateSchools, overview.govtSchools]
+  );
+
+  const schoolChartData = useMemo(
+    () =>
+      schoolBreakdown.slice(0, 8).map((s) => ({
+        name: s.schoolCode || s.schoolName.slice(0, 12),
+        studentCount: s.studentCount,
+        staffCount: s.staffCount,
+        attendanceRate: s.attendanceRate,
+      })),
+    [schoolBreakdown]
+  );
+
+  const moduleChartData = useMemo(
+    () =>
+      moduleAdoption.map((m) => ({
+        module: m.module,
+        enabled: m.enabled,
+      })),
+    [moduleAdoption]
+  );
+
+  const handleExportCsv = () => {
+    if (schoolBreakdown.length === 0) return;
+    const headers = [
+      'School Name',
+      'Code',
+      'Type',
+      'Status',
+      'City',
+      'Students',
+      'Staff',
+      'Classes',
+      'Attendance Rate (%)',
+    ];
+    const rows = schoolBreakdown.map((s) => [
+      `"${s.schoolName}"`,
+      `"${s.schoolCode}"`,
+      `"${s.schoolType}"`,
+      `"${s.status}"`,
+      `"${s.city || ''}"`,
+      s.studentCount,
+      s.staffCount,
+      s.classCount,
+      s.attendanceRate,
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `platform-schools-${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <DashboardFrame
       brandGradient="from-blue-500 to-cyan-400"
       portalLabel="Super Admin"
-      navSections={NAV}
-      searchPlaceholder="Search schools, subscriptions, users…"
+      navSections={navSections}
+      searchPlaceholder="Search schools, modules, users…"
       profileName={profileName}
       profileInitials={profileInitials}
       notifications={[
-        { title: 'New school provisioned', sub: 'Lakeside International · 2m ago' },
-        { title: 'Billing updated', sub: 'Northfield Academy · 18m ago' },
-        { title: 'High latency flagged', sub: 'Hilltop node · 1h ago' },
+        {
+          title: `${overview.totalSchools} total schools`,
+          sub: `${overview.activeSchools} active · ${overview.inactiveSchools} inactive`,
+        },
+        {
+          title: `${overview.blockedStaff} blocked staff accounts`,
+          sub: `${overview.platformAttendanceRate}% network attendance`,
+        },
       ]}
+      rightPanelLabel="AI Assistant"
+      rightPanel={
+        <SuperAdminAiChatbot
+          profileName={profileName}
+          overview={overview}
+          isLoadingDashboard={isLoading}
+          externalTrigger={aiTrigger}
+          onRefreshDashboard={fetchDashboard}
+          onOpenAddSchool={() => setIsAddSchoolOpen(true)}
+        />
+      }
     >
       <DashHeader
         title="Platform Administration"
-        subtitle="Network-wide oversight across 24 institutions"
+        subtitle={`Network-wide analytics across ${overview.totalSchools} school(s) and ${overview.totalStudents} student(s)`}
         actions={
-          <>
-            <Button variant="outline" size="sm"><Filter className="mr-1.5 h-4 w-4" /> Filter</Button>
-            <Button variant="outline" size="sm"><Download className="mr-1.5 h-4 w-4" /> Export</Button>
-            <Button size="sm" onClick={() => setIsAddSchoolOpen(true)}><Plus className="mr-1.5 h-4 w-4" /> Add School</Button>
-          </>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={schoolTypeFilter} onValueChange={setSchoolTypeFilter}>
+              <SelectTrigger className="h-8 w-[130px] text-xs">
+                <SelectValue placeholder="All Types" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="private">Private</SelectItem>
+                <SelectItem value="govt">Government</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="h-8 w-[130px] text-xs">
+                <SelectValue placeholder="All Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Button variant="outline" size="sm" onClick={fetchDashboard} disabled={isLoading}>
+              <RefreshCw className={cn('mr-1.5 h-3.5 w-3.5', isLoading && 'animate-spin')} />
+              Refresh
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportCsv}
+              disabled={schoolBreakdown.length === 0}
+            >
+              <Download className="mr-1.5 h-4 w-4" /> Export
+            </Button>
+
+            <Button size="sm" onClick={() => setIsAddSchoolOpen(true)}>
+              <Plus className="mr-1.5 h-4 w-4" /> Add School
+            </Button>
+          </div>
         }
       />
 
-      {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard index={0} label="Total Schools" value="24" delta="+2 this quarter" icon={School} accent="from-blue-500 to-cyan-400" />
-        <StatCard index={1} label="Active Schools" value="22" delta="91.7% active" icon={Building2} accent="from-cyan-500 to-blue-400" />
-        <StatCard index={2} label="Platform Users" value="48,210" delta="+4.8%" icon={Users} accent="from-blue-500 to-indigo-400" />
-        <StatCard index={3} label="Monthly Revenue" value="$186K" delta="+12.3%" icon={CreditCard} accent="from-sky-500 to-blue-400" />
-      </div>
+      {errorMsg && (
+        <div className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {errorMsg}
+        </div>
+      )}
 
-      {/* System health strip */}
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        <DashCard title="System Health" subtitle="All systems operational" icon={ShieldCheck}>
-          <div className="space-y-3">
-            {[
-              { label: 'API Gateway', value: '99.99%', tone: 'bg-chart-5' },
-              { label: 'Database Cluster', value: '99.97%', tone: 'bg-chart-5' },
-              { label: 'Edge Functions', value: '99.98%', tone: 'bg-chart-5' },
-            ].map((m) => (
-              <div key={m.label} className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-sm">
-                  <span className={`h-2 w-2 rounded-full ${m.tone}`} /> {m.label}
-                </span>
-                <span className="text-sm font-semibold tabular-nums">{m.value}</span>
-              </div>
-            ))}
-          </div>
-        </DashCard>
-
-        <DashCard title="Platform Analytics" subtitle="Enrollment & revenue trend" icon={TrendingUp}>
-          <AreaTrend
-            data={ENROLLMENT}
-            xKey="month"
-            series={[
-              { key: 'students', color: 'hsl(217 76% 45%)', name: 'Students' },
-              { key: 'revenue', color: 'hsl(173 58% 40%)', name: 'Revenue ($K)' },
-            ]}
-            height={180}
+      <div className="space-y-4">
+        {/* 4 Live KPI Cards */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            index={0}
+            label="Total Schools"
+            value={String(overview.totalSchools)}
+            delta={`${overview.activeSchools} active`}
+            icon={School}
+            accent="from-blue-500 to-cyan-400"
           />
-        </DashCard>
+          <StatCard
+            index={1}
+            label="Total Students"
+            value={String(overview.totalStudents)}
+            delta={`${overview.activeStudents} active`}
+            icon={GraduationCap}
+            accent="from-cyan-500 to-blue-400"
+          />
+          <StatCard
+            index={2}
+            label="Total Staff"
+            value={String(overview.totalStaff)}
+            delta={`${overview.activeStaff} active`}
+            icon={Users}
+            accent="from-blue-500 to-indigo-400"
+          />
+          <StatCard
+            index={3}
+            label="Network Attendance"
+            value={`${overview.platformAttendanceRate}%`}
+            delta={`Today: ${overview.todayAttendanceRate}%`}
+            icon={Percent}
+            accent="from-emerald-500 to-teal-400"
+          />
+        </div>
 
-        <DashCard title="Subscription Overview" subtitle="Plan distribution" icon={CreditCard}>
-          <DonutChart data={SUBSCRIPTIONS} height={180} />
-        </DashCard>
-      </div>
+        {/* Platform Summary Card with "Dive deeper with AI" */}
+        <DashCard
+          title="Platform network summary"
+          subtitle="Live aggregation across onboarded institutions"
+          icon={Sparkles}
+        >
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {isLoading ? (
+              'Compiling live school, student, staff, module, and attendance metrics…'
+            ) : (
+              <>
+                The Scholara network currently serves{' '}
+                <span className="font-semibold text-foreground">{overview.totalStudents}</span>{' '}
+                student(s) and{' '}
+                <span className="font-semibold text-foreground">{overview.totalStaff}</span> staff
+                member(s) across{' '}
+                <span className="font-semibold text-foreground">{overview.totalSchools}</span>{' '}
+                school(s) ({overview.activeSchools} active, {overview.inactiveSchools} inactive) and{' '}
+                <span className="font-semibold text-foreground">{overview.totalClasses}</span>{' '}
+                class(es). Network attendance averages{' '}
+                <span className="font-semibold text-foreground">
+                  {overview.platformAttendanceRate}%
+                </span>{' '}
+                with{' '}
+                <span className="font-semibold text-foreground">{overview.pendingLeaves}</span>{' '}
+                pending leave request(s).
+              </>
+            )}
+          </p>
 
-      {/* Recent schools + activity */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <DashCard title="Recent Schools" subtitle="Recently onboarded institutions" icon={School} className="lg:col-span-2">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-foreground">
-                  <th className="pb-3 font-medium">School</th>
-                  <th className="pb-3 font-medium">Plan</th>
-                  <th className="pb-3 font-medium">Status</th>
-                  <th className="pb-3 font-medium text-right">Onboarded</th>
-                </tr>
-              </thead>
-              <tbody>
-                {RECENT_SCHOOLS.map((s) => (
-                  <tr key={s.name} className="border-b border-border/50 last:border-0">
-                    <td className="py-3 font-medium">{s.name}</td>
-                    <td className="py-3 text-muted-foreground">{s.plan}</td>
-                    <td className="py-3">
-                      <Badge variant={s.status === 'Active' ? 'default' : 'secondary'} className={s.status === 'Active' ? 'bg-chart-5/15 text-chart-5 hover:bg-chart-5/15' : ''}>
-                        {s.status}
-                      </Badge>
-                    </td>
-                    <td className="py-3 text-right text-muted-foreground">{s.date}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-full border-blue-500/30 bg-blue-500/5 text-xs hover:bg-blue-500/10"
+              onClick={() =>
+                setAiTrigger({
+                  id: Date.now(),
+                  prompt:
+                    'Give me a full network briefing across schools, enrollment, module adoption, staff accounts, and attendance.',
+                })
+              }
+            >
+              <Sparkles className="mr-1.5 h-3.5 w-3.5 text-blue-500" />
+              Dive deeper with AI
+            </Button>
           </div>
         </DashCard>
 
-        <DashCard title="Recent Activity" icon={Activity}>
-          <div className="divide-y divide-border/50">
-            {ACTIVITY.map((a) => (
-              <ActivityRow key={a.target} {...a} />
-            ))}
-          </div>
-        </DashCard>
-      </div>
-
-      {/* Infrastructure + empty module */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <DashCard title="Infrastructure" subtitle="Global resource utilization" icon={Server}>
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              { label: 'CPU', value: '42%', icon: Zap },
-              { label: 'Memory', value: '61%', icon: Database },
-              { label: 'Storage', value: '38%', icon: Server },
-              { label: 'Network', value: '27%', icon: Globe },
-            ].map((r) => (
-              <div key={r.label} className="rounded-xl border border-border bg-surface-2 p-3">
-                <r.icon className="h-4 w-4 text-blue-500" />
-                <p className="mt-2 font-display text-lg font-semibold">{r.value}</p>
-                <p className="text-xs text-muted-foreground">{r.label}</p>
+        {/* Primary Charts Row */}
+        <div className="grid gap-4 lg:grid-cols-3">
+          <DashCard
+            title="Platform Attendance Trend"
+            subtitle="Last 30 days across all schools"
+            icon={TrendingUp}
+            className="lg:col-span-2"
+            action={
+              <div className="flex rounded-lg border border-border bg-surface-2 p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setTrendMode('rate')}
+                  className={cn(
+                    'rounded-md px-2 py-1 font-medium transition-colors',
+                    trendMode === 'rate'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  Rate %
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTrendMode('counts')}
+                  className={cn(
+                    'rounded-md px-2 py-1 font-medium transition-colors',
+                    trendMode === 'counts'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  Counts
+                </button>
               </div>
-            ))}
-          </div>
-        </DashCard>
+            }
+          >
+            {formattedTrend.length === 0 ? (
+              <div className="flex h-[240px] items-center justify-center text-sm text-muted-foreground">
+                {isLoading ? 'Loading trend data...' : 'No attendance data recorded in the last 30 days.'}
+              </div>
+            ) : trendMode === 'rate' ? (
+              <AreaTrend
+                data={formattedTrend}
+                xKey="shortDate"
+                series={[
+                  { key: 'rate', color: 'hsl(217 76% 52%)', name: 'Attendance Rate (%)' },
+                ]}
+                height={240}
+              />
+            ) : (
+              <AreaTrend
+                data={formattedTrend}
+                xKey="shortDate"
+                series={[
+                  { key: 'present', color: 'hsl(152 69% 45%)', name: 'Present' },
+                  { key: 'absent', color: 'hsl(347 77% 58%)', name: 'Absent' },
+                  { key: 'late', color: 'hsl(38 92% 50%)', name: 'Late' },
+                ]}
+                height={240}
+              />
+            )}
+          </DashCard>
 
-        <EmptyBlock
-          className="lg:col-span-2"
-          title="Module content lives here"
-          description="Each sidebar item maps to an independent module page — schools, subscriptions, platform users, reports and system monitoring."
-        />
+          <DashCard title="Institution Types" subtitle="Private vs government mix" icon={Building2}>
+            {overview.totalSchools === 0 ? (
+              <div className="flex h-[240px] items-center justify-center text-sm text-muted-foreground">
+                {isLoading ? 'Loading...' : 'No schools onboarded yet.'}
+              </div>
+            ) : (
+              <div>
+                <DonutChart data={schoolTypeDonut} height={190} />
+                <div className="mt-2 grid grid-cols-3 gap-2 border-t border-border pt-2.5 text-center text-xs">
+                  <div>
+                    <p className="font-semibold text-blue-600 dark:text-blue-400">
+                      {overview.privateSchools}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">Private</p>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-teal-600 dark:text-teal-400">
+                      {overview.govtSchools}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">Govt</p>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-emerald-600 dark:text-emerald-400">
+                      {overview.activeSchools}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">Active</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </DashCard>
+        </div>
+
+        {/* Secondary Charts Row */}
+        <div className="grid gap-4 lg:grid-cols-3">
+          <DashCard
+            title="School Comparison"
+            subtitle="Top schools by enrollment & attendance"
+            icon={BarChart3}
+            className="lg:col-span-2"
+            action={
+              <div className="flex rounded-lg border border-border bg-surface-2 p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setSchoolChartMode('people')}
+                  className={cn(
+                    'rounded-md px-2 py-1 font-medium transition-colors',
+                    schoolChartMode === 'people'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  Users
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSchoolChartMode('attendance')}
+                  className={cn(
+                    'rounded-md px-2 py-1 font-medium transition-colors',
+                    schoolChartMode === 'attendance'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  Attendance %
+                </button>
+              </div>
+            }
+          >
+            {schoolChartData.length === 0 ? (
+              <div className="flex h-[230px] items-center justify-center text-sm text-muted-foreground">
+                {isLoading ? 'Loading school metrics...' : 'No schools to compare yet.'}
+              </div>
+            ) : schoolChartMode === 'people' ? (
+              <BarTrend
+                data={schoolChartData}
+                xKey="name"
+                series={[
+                  { key: 'studentCount', color: 'hsl(217 76% 52%)', name: 'Students' },
+                  { key: 'staffCount', color: 'hsl(188 78% 45%)', name: 'Staff' },
+                ]}
+                height={230}
+              />
+            ) : (
+              <BarTrend
+                data={schoolChartData}
+                xKey="name"
+                series={[
+                  { key: 'attendanceRate', color: 'hsl(152 69% 45%)', name: 'Attendance (%)' },
+                ]}
+                height={230}
+              />
+            )}
+          </DashCard>
+
+          <DashCard title="Module Adoption" subtitle="Schools with each module enabled" icon={Layers}>
+            {moduleChartData.length === 0 ? (
+              <div className="flex h-[230px] items-center justify-center text-sm text-muted-foreground">
+                {isLoading ? 'Loading...' : 'No module data.'}
+              </div>
+            ) : (
+              <BarTrend
+                data={moduleChartData}
+                xKey="module"
+                layout="vertical"
+                series={[{ key: 'enabled', color: 'hsl(217 76% 52%)', name: 'Enabled Schools' }]}
+                height={230}
+              />
+            )}
+          </DashCard>
+        </div>
+
+        {/* Operational Tables (full width until 2xl for clean spacing) */}
+        <div className="grid gap-4 2xl:grid-cols-2">
+          <DashCard
+            title="Institutions Directory"
+            subtitle="Students, staff, and attendance rate per school"
+            icon={School}
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => router.push('/super-admin/dashboard/schools')}
+              >
+                All Schools <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </Button>
+            }
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-foreground">
+                    <th className="py-3 pr-3 font-medium whitespace-nowrap">School</th>
+                    <th className="px-3 py-3 font-medium whitespace-nowrap">Type</th>
+                    <th className="px-3 py-3 font-medium whitespace-nowrap">Students</th>
+                    <th className="px-3 py-3 font-medium whitespace-nowrap">Staff</th>
+                    <th className="px-3 py-3 font-medium whitespace-nowrap">Attendance</th>
+                    <th className="py-3 pl-3 font-medium text-right whitespace-nowrap">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {isLoading ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                        Loading institutions...
+                      </td>
+                    </tr>
+                  ) : schoolBreakdown.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                        No schools found.
+                      </td>
+                    </tr>
+                  ) : (
+                    schoolBreakdown.slice(0, 8).map((s) => (
+                      <tr
+                        key={s._id}
+                        onClick={() => router.push(`/super-admin/dashboard/schools/${s._id}`)}
+                        className="cursor-pointer border-b border-border/50 last:border-0 hover:bg-muted/40 transition-colors"
+                      >
+                        <td className="py-3 pr-3 whitespace-nowrap">
+                          <div className="font-medium">{s.schoolName}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {s.schoolCode} {s.city ? `· ${s.city}` : ''}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3 capitalize text-muted-foreground whitespace-nowrap">
+                          {s.schoolType || '—'}
+                        </td>
+                        <td className="px-3 py-3 font-medium whitespace-nowrap">{s.studentCount}</td>
+                        <td className="px-3 py-3 text-muted-foreground whitespace-nowrap">
+                          {s.staffCount}
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap">
+                          <Badge variant="secondary">{s.attendanceRate}%</Badge>
+                        </td>
+                        <td className="py-3 pl-3 text-right whitespace-nowrap">
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              'capitalize',
+                              String(s.status).toLowerCase() === 'active'
+                                ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                                : 'border-rose-500/30 bg-rose-500/15 text-rose-700 dark:text-rose-400'
+                            )}
+                          >
+                            {s.status}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </DashCard>
+
+          <DashCard
+            title="Platform Staff Roles"
+            subtitle="Account distribution and active status across all schools"
+            icon={ShieldCheck}
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted-foreground">
+                    <th className="py-3 pr-3 font-medium whitespace-nowrap">Role</th>
+                    <th className="px-3 py-3 font-medium whitespace-nowrap">Total</th>
+                    <th className="px-3 py-3 font-medium whitespace-nowrap">Active</th>
+                    <th className="py-3 pl-3 font-medium text-right whitespace-nowrap">Blocked</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {isLoading ? (
+                    <tr>
+                      <td colSpan={4} className="py-8 text-center text-muted-foreground">
+                        Loading staff roles...
+                      </td>
+                    </tr>
+                  ) : staffByRole.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-8 text-center text-muted-foreground">
+                        No staff accounts found across schools.
+                      </td>
+                    </tr>
+                  ) : (
+                    staffByRole.map((role) => (
+                      <tr key={role.role} className="border-b border-border/50 last:border-0">
+                        <td className="py-3 pr-3 font-medium capitalize whitespace-nowrap">
+                          {role.label}
+                        </td>
+                        <td className="px-3 py-3 font-medium whitespace-nowrap">{role.count}</td>
+                        <td className="px-3 py-3 text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                          {role.activeCount}
+                        </td>
+                        <td className="py-3 pl-3 text-right whitespace-nowrap">
+                          <Badge
+                            variant="outline"
+                            className={
+                              role.blockedCount > 0
+                                ? 'border-rose-500/30 bg-rose-500/15 text-rose-700 dark:text-rose-400'
+                                : 'border-border bg-muted text-muted-foreground'
+                            }
+                          >
+                            {role.blockedCount}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </DashCard>
+        </div>
       </div>
 
-      <AddSchoolSheet 
-        open={isAddSchoolOpen} 
-        onOpenChange={setIsAddSchoolOpen} 
-        onSuccess={() => {
-          // You can refetch your list of schools here if necessary
-        }}
+      <AddSchoolSheet
+        open={isAddSchoolOpen}
+        onOpenChange={setIsAddSchoolOpen}
+        onSuccess={fetchDashboard}
       />
     </DashboardFrame>
   );

@@ -70,19 +70,19 @@ export function DashCard({
 }) {
   return (
     <div className={cn('rounded-2xl border border-border bg-card p-6 premium-shadow', className)}>
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-2.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
           {Icon && (
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
               <Icon className="h-4.5 w-4.5" />
             </span>
           )}
-          <div>
-            <h3 className="font-display text-base font-semibold">{title}</h3>
+          <div className="min-w-0">
+            <h3 className="font-display text-base font-semibold leading-snug">{title}</h3>
             {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
           </div>
         </div>
-        {action}
+        {action && <div className="shrink-0">{action}</div>}
       </div>
       <div className="mt-5">{children}</div>
     </div>
