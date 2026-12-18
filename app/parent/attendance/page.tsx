@@ -51,6 +51,9 @@ export default function ParentAttendancePage() {
 
   const [records, setRecords] = useState<AttendanceRecordRow[]>([]);
   const [leaves, setLeaves] = useState<LeaveRow[]>([]);
+  const [holidays, setHolidays] = useState<
+    Array<{ _id: string; title: string; startDate: string; endDate: string; holidayType: string }>
+  >([]);
   const [summary, setSummary] = useState({ present: 0, absent: 0, late: 0, total: 0, rate: 0 });
   const [isLoading, setIsLoading] = useState(true);
 
@@ -92,6 +95,7 @@ export default function ParentAttendancePage() {
 
       setRecords(attRes.data?.records || []);
       setLeaves(attRes.data?.leaves || []);
+      setHolidays(attRes.data?.holidays || []);
       setSummary(attRes.data?.summary || { present: 0, absent: 0, late: 0, total: 0, rate: 0 });
     } catch (err: any) {
       if (axios.isAxiosError(err) && err.response?.status === 401) {
@@ -238,6 +242,7 @@ export default function ParentAttendancePage() {
           )}
         </DashCard>
 
+        <div className="space-y-4">
         <DashCard title="Leave Requests" subtitle="Submitted applications" icon={CalendarCheck}>
           {leaves.length === 0 ? (
             <div className="py-10 text-center text-sm text-muted-foreground">
@@ -270,6 +275,30 @@ export default function ParentAttendancePage() {
             </div>
           )}
         </DashCard>
+
+        <DashCard title="School Holidays" subtitle="Declared non-working days" icon={CalendarCheck}>
+          {holidays.length === 0 ? (
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              No school holidays declared.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {holidays.slice(0, 8).map((h) => (
+                <div key={h._id} className="rounded-xl border border-border bg-surface-2 p-3 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold">{h.title}</span>
+                    <Badge variant="outline">{h.holidayType.replace(/_/g, ' ')}</Badge>
+                  </div>
+                  <p className="mt-1 text-muted-foreground">
+                    {formatUtcDate(h.startDate)}
+                    {h.startDate !== h.endDate ? ` → ${formatUtcDate(h.endDate)}` : ''}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </DashCard>
+        </div>
       </div>
 
       {leaveModalOpen && (

@@ -1,6 +1,7 @@
 import {
   LayoutDashboard,
   CalendarCheck,
+  CalendarDays,
   FileText,
   BarChart3,
   ClipboardList,
@@ -11,6 +12,17 @@ export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE';
 export type SessionType = 'morning' | 'afternoon';
 export type LeaveType = 'SICK' | 'PERSONAL' | 'FAMILY' | 'MEDICAL' | 'OTHER';
 export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type HolidayType = 'PUBLIC' | 'SCHOOL' | 'VACATION' | 'EXAM_BREAK' | 'OTHER';
+
+export interface IHolidayRecord {
+  _id: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+  holidayType: HolidayType;
+  description?: string;
+  createdBy?: { _id: string; name: string } | null;
+}
 
 export interface IClassItem {
   _id: string;
@@ -38,6 +50,7 @@ export interface IRollCallClassItem extends IClassItem {
   morningMarkedCount: number;
   afternoonMarkedCount: number;
   rollCallStatus: RollCallStatus;
+  isLocked?: boolean;
 }
 
 export interface IStudentItem {
@@ -182,6 +195,7 @@ export const ATTENDANCE_NAV: NavSection[] = [
       { label: 'Dashboard', icon: LayoutDashboard, href: '/attendance/dashboard' },
       { label: 'Attendance', icon: CalendarCheck, href: '/attendance' },
       { label: 'Leaves', icon: ClipboardList, href: '/attendance/leaves' },
+      { label: 'Holidays', icon: CalendarDays, href: '/attendance/holidays' },
     ],
   },
   {
@@ -196,6 +210,7 @@ export const ATTENDANCE_NAV: NavSection[] = [
 export const STATUS_OPTIONS: AttendanceStatus[] = ['PRESENT', 'ABSENT', 'LATE'];
 export const LEAVE_TYPES: LeaveType[] = ['SICK', 'PERSONAL', 'FAMILY', 'MEDICAL', 'OTHER'];
 export const LEAVE_STATUSES: LeaveStatus[] = ['PENDING', 'APPROVED', 'REJECTED'];
+export const HOLIDAY_TYPES: HolidayType[] = ['PUBLIC', 'SCHOOL', 'VACATION', 'EXAM_BREAK', 'OTHER'];
 
 export function getTodayDateInput(): string {
   const now = new Date();

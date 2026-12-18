@@ -35,6 +35,7 @@ import {
 } from '@/components/ui/select';
 import {
   ManagementAiChatbot,
+  type ManagementDashboardFilterPayload,
   type ManagementOverviewMetrics,
 } from '@/components/dashboard/management/management-ai-chatbot';
 import { cn } from '@/lib/utils';
@@ -362,6 +363,15 @@ export default function ManagementDashboard() {
           isLoadingDashboard={isLoading}
           externalTrigger={aiTrigger}
           onRefreshDashboard={fetchDashboard}
+          onApplyFilter={(filter: ManagementDashboardFilterPayload) => {
+            if (filter.reset) {
+              setSelectedClassId('all');
+              setRangePreset('30d');
+              return;
+            }
+            if (filter.classId) setSelectedClassId(filter.classId);
+            if (filter.rangePreset) setRangePreset(filter.rangePreset);
+          }}
         />
       }
     >

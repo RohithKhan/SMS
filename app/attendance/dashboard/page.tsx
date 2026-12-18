@@ -11,11 +11,14 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  Lock,
   Percent,
   Plus,
   RefreshCw,
+  ShieldCheck,
   Sparkles,
   TrendingUp,
+  Unlock,
   UserCheck,
   Users,
   XCircle,
@@ -25,6 +28,7 @@ import { DashCard, StatCard } from '@/components/dashboard/primitives';
 import { AreaTrend, BarTrend, DonutChart } from '@/components/dashboard/charts';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -32,7 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { AttendanceAiChatbot } from '@/components/dashboard/attendance/ai-overview';
+import { AttendanceAiChatbot, type AttendanceDashboardFilterPayload } from '@/components/dashboard/attendance/ai-overview';
 import {
   ATTENDANCE_NAV,
   type IAttendanceAnalyticsData,
@@ -149,6 +153,12 @@ export default function AttendanceDashboardPage() {
   const [aiTrigger, setAiTrigger] = useState<{ id: number; prompt: string } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
+  const [staffAttendanceEnabled, setStaffAttendanceEnabled] = useState(true);
+  const [dateLockedAll, setDateLockedAll] = useState(false);
+  const [todayHoliday, setTodayHoliday] = useState<{ title: string; holidayType: string } | null>(
+    null
+  );
+  const [isUpdatingControl, setIsUpdatingControl] = useState(false);
 
   const fetchDashboard = useCallback(async () => {
     const token = localStorage.getItem('attendanceToken');
@@ -223,6 +233,9 @@ export default function AttendanceDashboardPage() {
 
       setClasses(classesRes.data?.classes || []);
       setRollCallClasses(rollCallRes.data?.classes || []);
+      setStaffAttendanceEnabled(rollCallRes.data?.staffAttendanceEnabled !== false);
+      setDateLockedAll(Boolean(rollCallRes.data?.dateLockedAll));
+      setTodayHoliday(rollCallRes.data?.holiday || null);
       setTodayRecords(todayListRes.data?.data?.attendance || []);
       setAnalytics(analyticsRes.data?.data || EMPTY_ANALYTICS);
       setTodayOverview(todayAnalyticsRes.data?.data?.overview || EMPTY_OVERVIEW);
@@ -245,6 +258,47 @@ export default function AttendanceDashboardPage() {
   useEffect(() => {
     fetchDashboard();
   }, [fetchDashboard]);
+
+  const handleToggleStaffPermission = async (enabled: boolean) => {
+    const token = localStorage.getItem('attendanceToken');
+    if (!token) return;
+    try {
+      setIsUpdatingControl(true);
+      setStaffAttendanceEnabled(enabled);
+      await axios.put(
+        `${process.env.NEXT_PUBLIC_URL}/attendance/staff-controls/permission`,
+        { enabled },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+    } catch (error: any) {
+      setStaffAttendanceEnabled(!enabled);
+      setErrorMsg(error.response?.data?.message || 'Failed to update staff attendance permission.');
+    } finally {
+      setIsUpdatingControl(false);
+    }
+  };
+
+  const handleToggleAttendanceLock = async (classId: string | null, nextLocked: boolean) => {
+    const token = localStorage.getItem('attendanceToken');
+    if (!token) return;
+    try {
+      setIsUpdatingControl(true);
+      await axios.put(
+        `${process.env.NEXT_PUBLIC_URL}/attendance/staff-controls/lock`,
+        {
+          date: getTodayDateInput(),
+          classId,
+          isLocked: nextLocked,
+        },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      await fetchDashboard();
+    } catch (error: any) {
+      setErrorMsg(error.response?.data?.message || 'Failed to update attendance lock.');
+    } finally {
+      setIsUpdatingControl(false);
+    }
+  };
 
   const statusDonut = useMemo(
     () => [
@@ -333,6 +387,15 @@ export default function AttendanceDashboardPage() {
           isLoadingDashboard={isLoading}
           externalTrigger={aiTrigger}
           onRefreshDashboard={fetchDashboard}
+          onApplyFilter={(filter: AttendanceDashboardFilterPayload) => {
+            if (filter.reset) {
+              setSelectedClassId('all');
+              setRangePreset('30d');
+              return;
+            }
+            if (filter.classId) setSelectedClassId(filter.classId);
+            if (filter.rangePreset) setRangePreset(filter.rangePreset);
+          }}
         />
       }
     >
@@ -664,14 +727,68 @@ export default function AttendanceDashboardPage() {
         {/* Operational Row: Today's Class Roll Call + Absentee Table */}
         <DashCard
           title="Today's Class Roll-Call Status"
-          subtitle="Track which classes have morning or afternoon attendance completed today"
+          subtitle="Track morning/afternoon completion, toggle staff permission, and lock class attendance"
           icon={BookOpen}
           action={
-            <Button variant="outline" size="sm" onClick={() => router.push('/attendance')}>
-              Open Roll Call
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-xs">
+                <ShieldCheck className={cn('h-3.5 w-3.5', staffAttendanceEnabled ? 'text-emerald-500' : 'text-rose-500')} />
+                <span className="font-medium">Staff Permission</span>
+                <Switch
+                  checked={staffAttendanceEnabled}
+                  onCheckedChange={handleToggleStaffPermission}
+                  disabled={isUpdatingControl}
+                  aria-label="Toggle staff attendance permission"
+                />
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    'text-[10px]',
+                    staffAttendanceEnabled
+                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                      : 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                  )}
+                >
+                  {staffAttendanceEnabled ? 'ON' : 'OFF'}
+                </Badge>
+              </div>
+              <Button
+                variant={dateLockedAll ? 'default' : 'outline'}
+                size="sm"
+                disabled={isUpdatingControl}
+                onClick={() => handleToggleAttendanceLock(null, !dateLockedAll)}
+              >
+                {dateLockedAll ? (
+                  <>
+                    <Unlock className="mr-1.5 h-3.5 w-3.5" /> Unlock All Today
+                  </>
+                ) : (
+                  <>
+                    <Lock className="mr-1.5 h-3.5 w-3.5" /> Lock All Today
+                  </>
+                )}
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => router.push('/attendance')}>
+                Open Roll Call
+              </Button>
+            </div>
           }
         >
+          {todayHoliday && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3 text-xs text-indigo-700 dark:text-indigo-300">
+              <span>
+                <strong>Declared Holiday Today:</strong> {todayHoliday.title} ({todayHoliday.holidayType.replace(/_/g, ' ')}). Attendance marking is paused.
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs"
+                onClick={() => router.push('/attendance/holidays')}
+              >
+                Manage Holidays
+              </Button>
+            </div>
+          )}
           {isLoading ? (
             <p className="py-6 text-center text-sm text-muted-foreground">Loading classes...</p>
           ) : rollCallClasses.length === 0 ? (
@@ -738,13 +855,43 @@ export default function AttendanceDashboardPage() {
                           PM {cls.afternoonMarkedCount}/{cls.totalStudents}
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => router.push(`/attendance?classId=${cls._id}`)}
-                        className="font-semibold text-primary hover:underline"
-                      >
-                        {cls.markedDocs > 0 ? 'Update' : 'Mark'} →
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isUpdatingControl || dateLockedAll}
+                          onClick={() => handleToggleAttendanceLock(cls._id, !cls.isLocked)}
+                          title={
+                            dateLockedAll
+                              ? 'All classes locked for today'
+                              : cls.isLocked
+                                ? 'Unlock class for staff editing'
+                                : 'Lock class for staff editing'
+                          }
+                          className={cn(
+                            'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium transition-colors',
+                            cls.isLocked
+                              ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                              : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                          )}
+                        >
+                          {cls.isLocked ? (
+                            <>
+                              <Lock className="h-3 w-3" /> Locked
+                            </>
+                          ) : (
+                            <>
+                              <Unlock className="h-3 w-3" /> Unlocked
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => router.push(`/attendance?classId=${cls._id}`)}
+                          className="font-semibold text-primary hover:underline"
+                        >
+                          {cls.markedDocs > 0 ? 'Update' : 'Mark'} →
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );

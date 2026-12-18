@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/select';
 import {
   ExaminationAiChatbot,
+  type ExaminationDashboardFilterPayload,
   type ExaminationOverviewMetrics,
 } from '@/components/dashboard/examination/examination-ai-chatbot';
 import {
@@ -75,6 +76,8 @@ export default function ExaminationDashboardPage() {
 
   const [classes, setClasses] = useState<IClassOption[]>([]);
   const [selectedClassId, setSelectedClassId] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState('all');
+  const [selectedSubject, setSelectedSubject] = useState('all');
   const [overview, setOverview] = useState<ExaminationOverviewMetrics>(EMPTY_OVERVIEW);
   const [upcomingExams, setUpcomingExams] = useState<IExaminationItem[]>([]);
   const [gradeDistribution, setGradeDistribution] = useState<Array<{ grade: string; count: number }>>([]);
@@ -98,6 +101,8 @@ export default function ExaminationDashboardPage() {
     const headers = { Authorization: `Bearer ${token}` };
     const params: Record<string, string> = {};
     if (selectedClassId !== 'all') params.classId = selectedClassId;
+    if (selectedStatus !== 'all') params.status = selectedStatus;
+    if (selectedSubject !== 'all') params.subject = selectedSubject;
 
     try {
       setIsLoading(true);
@@ -140,11 +145,26 @@ export default function ExaminationDashboardPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [router, selectedClassId]);
+  }, [router, selectedClassId, selectedStatus, selectedSubject]);
 
   useEffect(() => {
     fetchDashboard();
   }, [fetchDashboard]);
+
+  const handleApplyAiFilter = useCallback((filter: ExaminationDashboardFilterPayload) => {
+    if (filter.reset) {
+      setSelectedClassId('all');
+      setSelectedStatus('all');
+      setSelectedSubject('all');
+      return;
+    }
+    setSelectedClassId(filter.classId || 'all');
+    setSelectedStatus(filter.status || 'all');
+    setSelectedSubject(filter.subject || 'all');
+  }, []);
+
+  const hasActiveFilters =
+    selectedClassId !== 'all' || selectedStatus !== 'all' || selectedSubject !== 'all';
 
   const navSections = useMemo(
     () => getExaminationNav(overview.scheduledExams + overview.ongoingExams),
@@ -206,6 +226,7 @@ export default function ExaminationDashboardPage() {
           isLoadingDashboard={isLoading}
           externalTrigger={aiTrigger}
           onRefreshDashboard={fetchDashboard}
+          onApplyFilter={handleApplyAiFilter}
         />
       }
     >
@@ -243,6 +264,34 @@ export default function ExaminationDashboardPage() {
       {errorMsg && (
         <div className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {errorMsg}
+        </div>
+      )}
+
+      {hasActiveFilters && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/5 px-3.5 py-2 text-xs">
+          <span className="font-semibold text-rose-600 dark:text-rose-400">Active Filters:</span>
+          {selectedClassId !== 'all' && (
+            <Badge variant="outline" className="border-rose-500/40 bg-card">
+              Class filtered
+            </Badge>
+          )}
+          {selectedStatus !== 'all' && (
+            <Badge variant="outline" className="border-rose-500/40 bg-card">
+              Status: {selectedStatus}
+            </Badge>
+          )}
+          {selectedSubject !== 'all' && (
+            <Badge variant="outline" className="border-rose-500/40 bg-card">
+              Subject: {selectedSubject}
+            </Badge>
+          )}
+          <button
+            type="button"
+            onClick={() => handleApplyAiFilter({ reset: true })}
+            className="ml-auto font-medium text-rose-600 hover:underline dark:text-rose-400"
+          >
+            Clear all
+          </button>
         </div>
       )}
 

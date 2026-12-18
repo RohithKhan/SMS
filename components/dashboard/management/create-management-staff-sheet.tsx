@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import axios from 'axios';
 
 interface CreateManagementStaffSheetProps {
@@ -27,6 +27,7 @@ export function CreateManagementStaffSheet({ open, onOpenChange, onSuccess }: Cr
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [role, setRole] = useState('teacher');
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -99,6 +100,7 @@ export function CreateManagementStaffSheet({ open, onOpenChange, onSuccess }: Cr
                   <SelectItem value="attendance_cell">Attendance Cell</SelectItem>
                   <SelectItem value="examination_cell">Examination Cell</SelectItem>
                   <SelectItem value="notice_management">Notice Management</SelectItem>
+                  <SelectItem value="fees_management">Fees Management</SelectItem>
                   <SelectItem value="management">Management</SelectItem>
                 </SelectContent>
               </Select>
@@ -106,7 +108,24 @@ export function CreateManagementStaffSheet({ open, onOpenChange, onSuccess }: Cr
             
             <div className="space-y-2">
               <Label htmlFor="password">Temporary Password</Label>
-              <Input id="password" name="password" type="password" required disabled={isLoading} />
+              <div className="relative">
+                <Input
+                  id="password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  className="pr-9"
+                  required
+                  disabled={isLoading}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
           </div>
 

@@ -11,12 +11,15 @@ import {
   ChevronRight,
   Clock,
   Loader2,
+  Lock,
   Pencil,
   Plus,
   RefreshCw,
   Save,
   Search,
+  ShieldCheck,
   Trash2,
+  Unlock,
   Users,
   X,
   XCircle,
@@ -27,6 +30,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -99,6 +103,10 @@ export default function AttendancePage() {
   const [statusDraft, setStatusDraft] = useState<Record<string, AttendanceStatus | undefined>>({});
   const [isLoadingRoster, setIsLoadingRoster] = useState(false);
   const [isSavingBulk, setIsSavingBulk] = useState(false);
+  const [staffAttendanceEnabled, setStaffAttendanceEnabled] = useState(true);
+  const [dateLockedAll, setDateLockedAll] = useState(false);
+  const [lockedClassIds, setLockedClassIds] = useState<string[]>([]);
+  const [isUpdatingControl, setIsUpdatingControl] = useState(false);
 
   // --- Tab 2: Attendance Records ---
   const [activeTab, setActiveTab] = useState<'mark' | 'records'>('mark');
@@ -402,6 +410,74 @@ export default function AttendancePage() {
       updated[student._id] = status;
     }
     setStatusDraft(updated);
+  };
+
+  const fetchStaffControls = useCallback(async () => {
+    const token = localStorage.getItem('attendanceToken');
+    if (!token) return;
+    try {
+      const res = await axios.get(`${process.env.NEXT_PUBLIC_URL}/attendance/staff-controls`, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: { date: selectedDate },
+      });
+      setStaffAttendanceEnabled(res.data?.staffAttendanceEnabled !== false);
+      setDateLockedAll(Boolean(res.data?.dateLockedAll));
+      setLockedClassIds(res.data?.lockedClassIds || []);
+    } catch (err) {
+      console.error('Failed to fetch staff attendance controls', err);
+    }
+  }, [selectedDate]);
+
+  useEffect(() => {
+    fetchStaffControls();
+  }, [fetchStaffControls]);
+
+  const handleToggleStaffPermission = async (enabled: boolean) => {
+    const token = localStorage.getItem('attendanceToken');
+    if (!token) return;
+    try {
+      setIsUpdatingControl(true);
+      setStaffAttendanceEnabled(enabled);
+      const res = await axios.put(
+        `${process.env.NEXT_PUBLIC_URL}/attendance/staff-controls/permission`,
+        { enabled },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setFeedback({ type: 'success', message: res.data?.message || 'Permission updated' });
+    } catch (err: any) {
+      setStaffAttendanceEnabled(!enabled);
+      setFeedback({
+        type: 'error',
+        message: err.response?.data?.message || 'Failed to update staff permission',
+      });
+    } finally {
+      setIsUpdatingControl(false);
+    }
+  };
+
+  const isSelectedClassLocked =
+    dateLockedAll || (Boolean(selectedClassId) && lockedClassIds.includes(selectedClassId));
+
+  const handleToggleClassLock = async (nextLocked: boolean) => {
+    const token = localStorage.getItem('attendanceToken');
+    if (!token || !selectedClassId) return;
+    try {
+      setIsUpdatingControl(true);
+      const res = await axios.put(
+        `${process.env.NEXT_PUBLIC_URL}/attendance/staff-controls/lock`,
+        { date: selectedDate, classId: selectedClassId, isLocked: nextLocked },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setFeedback({ type: 'success', message: res.data?.message || 'Lock updated' });
+      await fetchStaffControls();
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        message: err.response?.data?.message || 'Failed to update lock',
+      });
+    } finally {
+      setIsUpdatingControl(false);
+    }
   };
 
   const handleSaveBulkAttendance = async () => {
@@ -736,15 +812,47 @@ export default function AttendancePage() {
             subtitle="Select a class, date, and session to mark or update attendance"
             icon={CalendarCheck}
             action={
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={fetchClassRosterAndAttendance}
-                disabled={isLoadingRoster || !selectedClassId}
-              >
-                <RefreshCw className={cn('mr-1.5 h-4 w-4', isLoadingRoster && 'animate-spin')} />
-                Refresh
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-xs">
+                  <ShieldCheck className={cn('h-3.5 w-3.5', staffAttendanceEnabled ? 'text-emerald-500' : 'text-rose-500')} />
+                  <span className="font-medium">Staff Access</span>
+                  <Switch
+                    checked={staffAttendanceEnabled}
+                    onCheckedChange={handleToggleStaffPermission}
+                    disabled={isUpdatingControl}
+                    aria-label="Toggle staff attendance permission"
+                  />
+                  <span className="font-semibold">{staffAttendanceEnabled ? 'ON' : 'OFF'}</span>
+                </div>
+                {selectedClassId && (
+                  <Button
+                    variant={isSelectedClassLocked ? 'default' : 'outline'}
+                    size="sm"
+                    disabled={isUpdatingControl || dateLockedAll}
+                    onClick={() => handleToggleClassLock(!isSelectedClassLocked)}
+                  >
+                    {isSelectedClassLocked ? (
+                      <>
+                        <Unlock className="mr-1.5 h-3.5 w-3.5" />
+                        {dateLockedAll ? 'Locked (All Classes)' : 'Unlock for Staff'}
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="mr-1.5 h-3.5 w-3.5" /> Lock for Staff
+                      </>
+                    )}
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={fetchClassRosterAndAttendance}
+                  disabled={isLoadingRoster || !selectedClassId}
+                >
+                  <RefreshCw className={cn('mr-1.5 h-4 w-4', isLoadingRoster && 'animate-spin')} />
+                  Refresh
+                </Button>
+              </div>
             }
           >
             {/* Filter Controls */}

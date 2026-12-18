@@ -1,6 +1,7 @@
 import {
   BarChart3,
   BookOpen,
+  CalendarDays,
   GraduationCap,
   LayoutDashboard,
   Settings,
@@ -40,6 +41,7 @@ export function getSchoolAdminNav(badges?: {
       label: 'Manage',
       items: [
         { label: 'Academics', icon: BookOpen, href: '/school-admin/dashboard/academics' },
+        { label: 'Holidays', icon: CalendarDays, href: '/school-admin/dashboard/holidays' },
         { label: 'Fees', icon: Wallet, href: '/school-admin/dashboard/fees' },
         { label: 'Reports', icon: BarChart3, href: '/school-admin/dashboard/reports' },
         { label: 'Settings', icon: Settings, href: '/school-admin/dashboard/settings' },

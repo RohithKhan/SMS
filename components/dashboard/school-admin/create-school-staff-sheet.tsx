@@ -99,6 +99,7 @@ export function CreateSchoolStaffSheet({ open, onOpenChange, onSuccess }: Create
                   <SelectItem value="attendance_cell">Attendance Cell</SelectItem>
                   <SelectItem value="examination_cell">Examination Cell</SelectItem>
                   <SelectItem value="notice_management">Notice Management</SelectItem>
+                  <SelectItem value="fees_management">Fees Management</SelectItem>
                   <SelectItem value="management">Management</SelectItem>
                 </SelectContent>
               </Select>

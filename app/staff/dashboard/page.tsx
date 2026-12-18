@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   StaffAiChatbot,
+  type StaffDashboardFilterPayload,
   type StaffOverviewMetrics,
 } from '@/components/dashboard/staff/staff-ai-chatbot';
 import {
@@ -89,6 +90,8 @@ export default function StaffDashboardPage() {
     Array<{ actor: string; action: string; target: string; time: string }>
   >([]);
 
+  const [selectedClassId, setSelectedClassId] = useState('all');
+  const [selectedClassLabel, setSelectedClassLabel] = useState('');
   const [aiTrigger, setAiTrigger] = useState<{ id: number; prompt: string } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -101,6 +104,8 @@ export default function StaffDashboardPage() {
     }
 
     const headers = { Authorization: `Bearer ${token}` };
+    const params: Record<string, string> = {};
+    if (selectedClassId !== 'all') params.classId = selectedClassId;
 
     try {
       setIsLoading(true);
@@ -108,7 +113,7 @@ export default function StaffDashboardPage() {
 
       const [profileRes, analyticsRes] = await Promise.all([
         axios.get(`${process.env.NEXT_PUBLIC_URL}/staff/profile`, { headers }),
-        axios.get(`${process.env.NEXT_PUBLIC_URL}/staff/dashboard/analytics`, { headers }),
+        axios.get(`${process.env.NEXT_PUBLIC_URL}/staff/dashboard/analytics`, { headers, params }),
       ]);
 
       if (profileRes.data?.staff) {
@@ -138,7 +143,7 @@ export default function StaffDashboardPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [router]);
+  }, [router, selectedClassId]);
 
   useEffect(() => {
     fetchDashboard();
@@ -199,6 +204,17 @@ export default function StaffDashboardPage() {
           isLoadingDashboard={isLoading}
           externalTrigger={aiTrigger}
           onRefreshDashboard={fetchDashboard}
+          onApplyFilter={(filter: StaffDashboardFilterPayload) => {
+            if (filter.reset) {
+              setSelectedClassId('all');
+              setSelectedClassLabel('');
+              return;
+            }
+            if (filter.classId) {
+              setSelectedClassId(filter.classId);
+              setSelectedClassLabel(filter.classLabel || filter.classId);
+            }
+          }}
         />
       }
     >
@@ -233,6 +249,25 @@ export default function StaffDashboardPage() {
       {errorMsg && (
         <div className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {errorMsg}
+        </div>
+      )}
+
+      {selectedClassId !== 'all' && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-teal-500/30 bg-teal-500/5 px-3.5 py-2 text-xs">
+          <span className="font-semibold text-teal-700 dark:text-teal-400">Active AI Filter:</span>
+          <span className="rounded-md border border-teal-500/40 bg-card px-2 py-0.5 font-medium">
+            Class: {selectedClassLabel || selectedClassId}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedClassId('all');
+              setSelectedClassLabel('');
+            }}
+            className="ml-auto font-medium text-teal-700 hover:underline dark:text-teal-400"
+          >
+            Clear filter
+          </button>
         </div>
       )}
 

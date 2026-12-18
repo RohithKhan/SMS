@@ -8,6 +8,7 @@ import {
   Megaphone,
   GraduationCap,
   Users,
+  Wallet,
 } from 'lucide-react';
 
 export type RoleSlug =
@@ -17,6 +18,7 @@ export type RoleSlug =
   | 'attendance'
   | 'examination'
   | 'notice-management'
+  | 'fees-management'
   | 'staff'
   | 'parent';
 
@@ -118,6 +120,20 @@ export const ROLES: RoleConfig[] = [
     loginPath: '/login/notice-management',
     dashboardPath: '/notice-management/dashboard',
     forgotPath: '/forgot-password/notice-management',
+  },
+  {
+    slug: 'fees-management',
+    name: 'Fees Management',
+    short: 'Fees',
+    tagline: 'Allocate, collect & reconcile',
+    description:
+      'Allocate class or individual fees, track paid & balance amounts, and issue official PDF receipts.',
+    icon: Wallet,
+    accent: 'from-lime-500/15 to-emerald-400/10',
+    ring: 'ring-lime-500/20',
+    loginPath: '/login/fees-management',
+    dashboardPath: '/fees-management/dashboard',
+    forgotPath: '/forgot-password/fees-management',
   },
   {
     slug: 'staff',

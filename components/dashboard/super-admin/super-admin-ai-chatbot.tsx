@@ -20,6 +20,13 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { useVoiceAssistant } from '@/components/dashboard/use-voice-assistant';
+import {
+  VoiceMicButton,
+  VoiceSpeakerToggle,
+  VoiceSpeakReplyButton,
+  WakeWordToggle,
+} from '@/components/dashboard/voice-controls';
 import { cn } from '@/lib/utils';
 
 interface ChatHighlight {
@@ -32,12 +39,20 @@ interface ChatAction {
   href: string;
 }
 
+export interface SuperAdminDashboardFilterPayload {
+  reset?: boolean;
+  schoolType?: string;
+  status?: string;
+  summary?: string;
+}
+
 interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
   highlights?: ChatHighlight[];
   actions?: ChatAction[];
+  appliedFilterSummary?: string;
 }
 
 export interface SuperAdminOverviewMetrics {
@@ -64,6 +79,7 @@ interface SuperAdminAiChatbotProps {
   externalTrigger?: { id: number; prompt: string } | null;
   onRefreshDashboard: () => void;
   onOpenAddSchool: () => void;
+  onApplyFilter?: (filter: SuperAdminDashboardFilterPayload) => void;
 }
 
 const SUGGESTED_QUESTIONS = [
@@ -79,6 +95,7 @@ export function SuperAdminAiChatbot({
   externalTrigger,
   onRefreshDashboard,
   onOpenAddSchool,
+  onApplyFilter,
 }: SuperAdminAiChatbotProps) {
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -87,6 +104,11 @@ export function SuperAdminAiChatbot({
   const [showQuickPrompts, setShowQuickPrompts] = useState(false);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
   const lastExternalIdRef = useRef<number | null>(null);
+  const sendMessageRef = useRef<(text: string) => void>(() => {});
+
+  const voice = useVoiceAssistant({
+    onFinalTranscript: (transcript) => sendMessageRef.current(transcript),
+  });
 
   const firstName = useMemo(() => {
     const trimmed = (profileName || 'Admin').trim();
@@ -117,14 +139,22 @@ export function SuperAdminAiChatbot({
           { headers: { Authorization: `Bearer ${token}` } }
         );
 
+        const dashboardFilter: SuperAdminDashboardFilterPayload | undefined = res.data?.dashboardFilter;
+        if (dashboardFilter && onApplyFilter) {
+          onApplyFilter(dashboardFilter);
+        }
+
+        const replyText = res.data?.reply || 'No insights available right now.';
         const assistantMsg: ChatMessage = {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          text: res.data?.reply || 'No insights available right now.',
+          text: replyText,
           highlights: res.data?.highlights || [],
           actions: res.data?.actions || [],
+          appliedFilterSummary: dashboardFilter?.summary,
         };
         setMessages((prev) => [...prev, assistantMsg]);
+        voice.speak(replyText);
       } catch (error: any) {
         if (axios.isAxiosError(error) && error.response?.status === 401) {
           localStorage.removeItem('adminToken');
@@ -145,8 +175,12 @@ export function SuperAdminAiChatbot({
         setIsSending(false);
       }
     },
-    [isSending, router]
+    [isSending, onApplyFilter, router, voice]
   );
+
+  useEffect(() => {
+    sendMessageRef.current = sendMessage;
+  }, [sendMessage]);
 
   useEffect(() => {
     if (
@@ -172,24 +206,36 @@ export function SuperAdminAiChatbot({
   return (
     <div className="flex h-full flex-col">
       {/* Top Bar */}
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-5">
-        <div className="flex items-center gap-2">
+      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-3.5">
+        <div className="flex min-w-0 items-center gap-1.5">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 via-cyan-500 to-indigo-500 text-white shadow-sm">
             <Sparkles className="h-3.5 w-3.5" />
           </span>
-          <span className="font-display text-base font-semibold tracking-tight">AI Assistant</span>
+          <span className="truncate font-display text-sm font-semibold tracking-tight">AI Assistant</span>
           <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500" />
             Live
           </span>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-0.5">
+          <WakeWordToggle
+            supported={voice.isSpeechSupported}
+            enabled={voice.wakeWordEnabled}
+            isListening={voice.isListening}
+            onToggle={voice.toggleWakeWord}
+          />
+          <VoiceSpeakerToggle
+            supported={voice.isTtsSupported}
+            enabled={voice.voiceOutputEnabled}
+            isSpeaking={voice.isSpeaking}
+            onToggle={voice.toggleVoiceOutput}
+          />
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+            className="h-7 w-7 text-muted-foreground hover:text-foreground"
             onClick={handleResetChat}
             title="New conversation"
             aria-label="New conversation"
@@ -200,7 +246,7 @@ export function SuperAdminAiChatbot({
             type="button"
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+            className="h-7 w-7 text-muted-foreground hover:text-foreground"
             onClick={onRefreshDashboard}
             disabled={isLoadingDashboard}
             title="Refresh live data"
@@ -350,10 +396,25 @@ export function SuperAdminAiChatbot({
                   </div>
                 ) : (
                   <div className="w-full rounded-2xl border border-border bg-card p-3.5 text-xs shadow-sm">
-                    <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
-                      <Sparkles className="h-3.5 w-3.5" /> Platform AI
+                    <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                      <span className="flex items-center gap-1.5">
+                        <Sparkles className="h-3.5 w-3.5" /> Platform AI
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {msg.appliedFilterSummary && (
+                          <Badge variant="outline" className="border-blue-500/40 bg-blue-500/10 text-[10px] text-blue-600 dark:text-blue-400">
+                            {msg.appliedFilterSummary}
+                          </Badge>
+                        )}
+                        <VoiceSpeakReplyButton
+                          supported={voice.isTtsSupported}
+                          isSpeaking={voice.isSpeaking}
+                          onSpeak={() => voice.speak(msg.text, true)}
+                          onStop={voice.stopSpeaking}
+                        />
+                      </div>
                     </div>
-                    <p className="leading-relaxed text-foreground/95">{msg.text}</p>
+                    <p className="whitespace-pre-line leading-relaxed text-foreground/95">{msg.text}</p>
 
                     {msg.highlights && msg.highlights.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -444,16 +505,40 @@ export function SuperAdminAiChatbot({
             className="w-full resize-none bg-transparent text-xs leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
 
+          {(voice.isListening || voice.wakeWordEnabled || voice.voiceError) && (
+            <div className="mb-1.5 flex items-center justify-between text-[11px]">
+              {voice.isListening ? (
+                <span className="font-medium text-rose-500">
+                  Listening… {voice.interimTranscript ? `"${voice.interimTranscript}"` : 'Speak now'}
+                </span>
+              ) : voice.voiceError ? (
+                <span className="text-destructive">{voice.voiceError}</span>
+              ) : (
+                <span className="text-emerald-600 dark:text-emerald-400">
+                  Armed · Say &ldquo;Hey Scholara&rdquo; to speak
+                </span>
+              )}
+            </div>
+          )}
+
           <div className="mt-2 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setShowQuickPrompts((prev) => !prev)}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              title="Quick prompts"
-              aria-label="Toggle quick prompts"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
+            <div className="flex shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => setShowQuickPrompts((prev) => !prev)}
+                className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                title="Quick prompts"
+                aria-label="Toggle quick prompts"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+              <VoiceMicButton
+                supported={voice.isSpeechSupported}
+                isListening={voice.isListening}
+                disabled={isSending}
+                onToggle={voice.toggleListening}
+              />
+            </div>
 
             <button
               type="submit"

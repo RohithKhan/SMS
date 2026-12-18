@@ -25,6 +25,7 @@ import { AreaTrend, BarTrend, DonutChart } from '@/components/dashboard/charts';
 import { AddSchoolSheet } from '@/components/dashboard/add-school-sheet';
 import {
   SuperAdminAiChatbot,
+  type SuperAdminDashboardFilterPayload,
   type SuperAdminOverviewMetrics,
 } from '@/components/dashboard/super-admin/super-admin-ai-chatbot';
 import { getSuperAdminNav } from '@/components/dashboard/super-admin/super-admin-shared';
@@ -286,6 +287,15 @@ export default function SuperAdminDashboard() {
           externalTrigger={aiTrigger}
           onRefreshDashboard={fetchDashboard}
           onOpenAddSchool={() => setIsAddSchoolOpen(true)}
+          onApplyFilter={(filter: SuperAdminDashboardFilterPayload) => {
+            if (filter.reset) {
+              setSchoolTypeFilter('all');
+              setStatusFilter('all');
+              return;
+            }
+            if (filter.schoolType) setSchoolTypeFilter(filter.schoolType);
+            if (filter.status) setStatusFilter(filter.status);
+          }}
         />
       }
     >

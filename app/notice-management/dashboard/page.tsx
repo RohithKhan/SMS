@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   NoticeAiChatbot,
+  type NoticeDashboardFilterPayload,
   type NoticeOverviewMetrics,
 } from '@/components/dashboard/notice/notice-ai-chatbot';
 import {
@@ -70,6 +71,9 @@ export default function NoticeManagementDashboardPage() {
   const [scheduledNotices, setScheduledNotices] = useState<INoticeItem[]>([]);
   const [recentNotices, setRecentNotices] = useState<INoticeItem[]>([]);
 
+  const [selectedStatus, setSelectedStatus] = useState('all');
+  const [selectedPriority, setSelectedPriority] = useState('all');
+  const [selectedAudience, setSelectedAudience] = useState('all');
   const [aiTrigger, setAiTrigger] = useState<{ id: number; prompt: string } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -82,6 +86,10 @@ export default function NoticeManagementDashboardPage() {
     }
 
     const headers = { Authorization: `Bearer ${token}` };
+    const params: Record<string, string> = {};
+    if (selectedStatus !== 'all') params.status = selectedStatus;
+    if (selectedPriority !== 'all') params.priority = selectedPriority;
+    if (selectedAudience !== 'all') params.audience = selectedAudience;
 
     try {
       setIsLoading(true);
@@ -89,7 +97,7 @@ export default function NoticeManagementDashboardPage() {
 
       const [profileRes, analyticsRes] = await Promise.all([
         axios.get(`${process.env.NEXT_PUBLIC_URL}/notice/profile`, { headers }),
-        axios.get(`${process.env.NEXT_PUBLIC_URL}/notice/dashboard/analytics`, { headers }),
+        axios.get(`${process.env.NEXT_PUBLIC_URL}/notice/dashboard/analytics`, { headers, params }),
       ]);
 
       if (profileRes.data?.admin) {
@@ -119,11 +127,26 @@ export default function NoticeManagementDashboardPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [router]);
+  }, [router, selectedStatus, selectedPriority, selectedAudience]);
 
   useEffect(() => {
     fetchDashboard();
   }, [fetchDashboard]);
+
+  const handleApplyAiFilter = useCallback((filter: NoticeDashboardFilterPayload) => {
+    if (filter.reset) {
+      setSelectedStatus('all');
+      setSelectedPriority('all');
+      setSelectedAudience('all');
+      return;
+    }
+    setSelectedStatus(filter.status || 'all');
+    setSelectedPriority(filter.priority || 'all');
+    setSelectedAudience(filter.audience || 'all');
+  }, []);
+
+  const hasActiveFilters =
+    selectedStatus !== 'all' || selectedPriority !== 'all' || selectedAudience !== 'all';
 
   const navSections = useMemo(
     () =>
@@ -214,6 +237,7 @@ export default function NoticeManagementDashboardPage() {
           isLoadingDashboard={isLoading}
           externalTrigger={aiTrigger}
           onRefreshDashboard={fetchDashboard}
+          onApplyFilter={handleApplyAiFilter}
         />
       }
     >
@@ -239,6 +263,34 @@ export default function NoticeManagementDashboardPage() {
       {errorMsg && (
         <div className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {errorMsg}
+        </div>
+      )}
+
+      {hasActiveFilters && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/5 px-3.5 py-2 text-xs">
+          <span className="font-semibold text-violet-600 dark:text-violet-400">Active Filters:</span>
+          {selectedStatus !== 'all' && (
+            <span className="rounded-md border border-violet-500/40 bg-card px-2 py-0.5 font-medium">
+              Status: {selectedStatus}
+            </span>
+          )}
+          {selectedPriority !== 'all' && (
+            <span className="rounded-md border border-violet-500/40 bg-card px-2 py-0.5 font-medium">
+              Priority: {selectedPriority}
+            </span>
+          )}
+          {selectedAudience !== 'all' && (
+            <span className="rounded-md border border-violet-500/40 bg-card px-2 py-0.5 font-medium">
+              Audience: {selectedAudience}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => handleApplyAiFilter({ reset: true })}
+            className="ml-auto font-medium text-violet-600 hover:underline dark:text-violet-400"
+          >
+            Clear all
+          </button>
         </div>
       )}
 

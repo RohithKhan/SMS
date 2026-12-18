@@ -5,14 +5,21 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import {
   CalendarCheck,
+  CalendarDays,
   Check,
   CheckCircle2,
   ClipboardCheck,
   Loader2,
+  Lock,
   Save,
   Search,
+  ShieldAlert,
   X,
 } from 'lucide-react';
+import {
+  HolidayCalendar,
+  type CalendarHolidayItem,
+} from '@/components/dashboard/holiday-calendar';
 import { DashboardFrame, DashHeader } from '@/components/dashboard/frame';
 import { DashCard } from '@/components/dashboard/primitives';
 import { Button } from '@/components/ui/button';
@@ -63,7 +70,7 @@ export default function StaffAttendancePage() {
 
   const [profileName, setProfileName] = useState('Educator');
   const [profileInitials, setProfileInitials] = useState('ED');
-  const [tab, setTab] = useState<'rollcall' | 'leaves'>('rollcall');
+  const [tab, setTab] = useState<'rollcall' | 'leaves' | 'holidays'>('rollcall');
 
   const [classes, setClasses] = useState<IStaffClassItem[]>([]);
   const [selectedClassId, setSelectedClassId] = useState(searchParams.get('classId') || '');
@@ -75,9 +82,13 @@ export default function StaffAttendancePage() {
   const [draftStatuses, setDraftStatuses] = useState<Record<string, AttendanceValue>>({});
   const [leaves, setLeaves] = useState<LeaveRow[]>([]);
   const [leaveStatusFilter, setLeaveStatusFilter] = useState('PENDING');
+  const [staffHolidays, setStaffHolidays] = useState<CalendarHolidayItem[]>([]);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [staffAttendanceEnabled, setStaffAttendanceEnabled] = useState(true);
+  const [isLocked, setIsLocked] = useState(false);
+  const [holiday, setHoliday] = useState<{ title: string; holidayType: string } | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const loadClassesAndProfile = useCallback(async () => {
@@ -135,6 +146,9 @@ export default function StaffAttendancePage() {
 
       const list: RosterRow[] = res.data?.roster || [];
       setRoster(list);
+      setStaffAttendanceEnabled(res.data?.staffAttendanceEnabled !== false);
+      setIsLocked(Boolean(res.data?.isLocked));
+      setHoliday(res.data?.holiday || null);
 
       const nextDraft: Record<string, AttendanceValue> = {};
       for (const stu of list) {
@@ -173,6 +187,19 @@ export default function StaffAttendancePage() {
     }
   }, [leaveStatusFilter, selectedClassId]);
 
+  const loadStaffHolidays = useCallback(async () => {
+    const token = localStorage.getItem('staffToken');
+    if (!token) return;
+    try {
+      const res = await axios.get(`${process.env.NEXT_PUBLIC_URL}/staff/holidays`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setStaffHolidays(res.data?.holidays || []);
+    } catch (err) {
+      console.error('Failed to load staff holidays', err);
+    }
+  }, []);
+
   useEffect(() => {
     loadClassesAndProfile();
   }, [loadClassesAndProfile]);
@@ -180,10 +207,11 @@ export default function StaffAttendancePage() {
   useEffect(() => {
     const t = setTimeout(() => {
       if (tab === 'rollcall') loadRoster();
-      else loadLeaves();
+      else if (tab === 'leaves') loadLeaves();
+      else loadStaffHolidays();
     }, 200);
     return () => clearTimeout(t);
-  }, [tab, loadRoster, loadLeaves]);
+  }, [tab, loadRoster, loadLeaves, loadStaffHolidays]);
 
   const markAll = (value: AttendanceValue) => {
     const updated: Record<string, AttendanceValue> = {};
@@ -273,6 +301,13 @@ export default function StaffAttendancePage() {
             >
               <ClipboardCheck className="mr-1.5 h-3.5 w-3.5" /> Leave Requests
             </Button>
+            <Button
+              variant={tab === 'holidays' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setTab('holidays')}
+            >
+              <CalendarDays className="mr-1.5 h-3.5 w-3.5" /> Holiday Calendar
+            </Button>
           </div>
         }
       />
@@ -342,17 +377,56 @@ export default function StaffAttendancePage() {
             </div>
           </div>
 
+          {(!staffAttendanceEnabled || isLocked || Boolean(holiday)) && (
+            <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm text-amber-700 dark:text-amber-300">
+              {!staffAttendanceEnabled ? (
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              ) : (
+                <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+              )}
+              <div>
+                <p className="font-semibold">
+                  {holiday
+                    ? `Declared Holiday: ${holiday.title}`
+                    : !staffAttendanceEnabled
+                    ? 'Staff Attendance Entry Disabled'
+                    : 'Attendance Locked for Editing'}
+                </p>
+                <p className="text-xs opacity-90">
+                  {holiday
+                    ? 'Attendance Cell declared this date as a holiday. Roll-call marking is disabled.'
+                    : !staffAttendanceEnabled
+                    ? 'The Attendance Cell has turned OFF staff attendance permission. You can view records, but cannot submit or edit attendance.'
+                    : 'Attendance for this class and date has been locked by Attendance Cell. Contact Attendance Cell dashboard to unlock before editing.'}
+                </p>
+              </div>
+            </div>
+          )}
+
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => markAll('PRESENT')}>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!staffAttendanceEnabled || isLocked || Boolean(holiday)}
+                onClick={() => markAll('PRESENT')}
+              >
                 Mark All Present
               </Button>
-              <Button variant="outline" size="sm" onClick={() => markAll('ABSENT')}>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!staffAttendanceEnabled || isLocked || Boolean(holiday)}
+                onClick={() => markAll('ABSENT')}
+              >
                 Mark All Absent
               </Button>
             </div>
 
-            <Button onClick={handleSaveAttendance} disabled={isSaving || roster.length === 0}>
+            <Button
+              onClick={handleSaveAttendance}
+              disabled={isSaving || roster.length === 0 || !staffAttendanceEnabled || isLocked || Boolean(holiday)}
+            >
               {isSaving ? (
                 <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
               ) : (
@@ -404,11 +478,12 @@ export default function StaffAttendancePage() {
                               <button
                                 key={val}
                                 type="button"
+                                disabled={!staffAttendanceEnabled || isLocked || Boolean(holiday)}
                                 onClick={() =>
                                   setDraftStatuses((prev) => ({ ...prev, [stu._id]: val }))
                                 }
                                 className={cn(
-                                  'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+                                  'rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50',
                                   current === val
                                     ? val === 'PRESENT'
                                       ? 'bg-emerald-500 text-white'
@@ -431,7 +506,7 @@ export default function StaffAttendancePage() {
             </div>
           )}
         </DashCard>
-      ) : (
+      ) : tab === 'leaves' ? (
         <DashCard title="Student Leave Requests" subtitle="Approve or reject parent leave applications" icon={CheckCircle2}>
           <div className="mb-4 flex items-center gap-2">
             {(['PENDING', 'APPROVED', 'REJECTED', 'ALL'] as const).map((st) => (
@@ -506,6 +581,14 @@ export default function StaffAttendancePage() {
               ))}
             </div>
           )}
+        </DashCard>
+      ) : (
+        <DashCard
+          title="School Holiday Calendar"
+          subtitle="Declared non-working days across the academic calendar"
+          icon={CalendarDays}
+        >
+          <HolidayCalendar holidays={staffHolidays} />
         </DashCard>
       )}
     </DashboardFrame>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
-import { CheckCircle2, CreditCard, Download, Loader2, Receipt, Wallet } from 'lucide-react';
+import { CheckCircle2, Download, Info, Receipt, Wallet } from 'lucide-react';
 import { DashboardFrame, DashHeader } from '@/components/dashboard/frame';
 import { DashCard, StatCard } from '@/components/dashboard/primitives';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import {
   getFeeBadgeClasses,
   getStoredChildId,
 } from '@/components/dashboard/parent/parent-shared';
+import { downloadFeeReceiptPdf } from '@/components/dashboard/parent/receipt-pdf';
 
 interface FeeRow {
   _id: string;
@@ -28,13 +29,38 @@ interface FeeRow {
   receiptNumber?: string;
 }
 
+interface SchoolMeta {
+  schoolName?: string;
+  schoolCode?: string;
+  address?: {
+    addressline1?: string;
+    city?: string;
+    state?: string;
+    pincode?: number;
+  };
+  contact?: {
+    phone?: number;
+    email?: string;
+  };
+}
+
+interface ChildMeta {
+  _id: string;
+  name: string;
+  admissionNumber?: string;
+  rollNumber?: string;
+  classId?: { className: string; section: string } | null;
+  parents?: { fatherName?: string; motherName?: string; guardianName?: string };
+}
+
 export default function ParentFeesPage() {
   const router = useRouter();
   const [profileName, setProfileName] = useState('Parent');
   const [profileInitials, setProfileInitials] = useState('PA');
-  const [childName, setChildName] = useState('');
   const [studentId, setStudentId] = useState(() => getStoredChildId());
 
+  const [schoolMeta, setSchoolMeta] = useState<SchoolMeta | null>(null);
+  const [activeChild, setActiveChild] = useState<ChildMeta | null>(null);
   const [fees, setFees] = useState<FeeRow[]>([]);
   const [summary, setSummary] = useState({
     totalPaid: 0,
@@ -44,8 +70,6 @@ export default function ParentFeesPage() {
   });
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [isLoading, setIsLoading] = useState(true);
-  const [payingId, setPayingId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const loadFees = useCallback(async () => {
     const token = localStorage.getItem('parentToken');
@@ -71,11 +95,15 @@ export default function ParentFeesPage() {
         setProfileName(n);
         setProfileInitials(n.substring(0, 2).toUpperCase());
       }
-      if (profileRes.data?.activeChild) {
-        setChildName(profileRes.data.activeChild.name);
+      if (feeRes.data?.activeChild) {
+        setActiveChild(feeRes.data.activeChild);
+        setStudentId(feeRes.data.activeChild._id);
+      } else if (profileRes.data?.activeChild) {
+        setActiveChild(profileRes.data.activeChild);
         setStudentId(profileRes.data.activeChild._id);
       }
 
+      if (feeRes.data?.school) setSchoolMeta(feeRes.data.school);
       setFees(feeRes.data?.fees || []);
       setSummary(
         feeRes.data?.summary || { totalPaid: 0, totalPending: 0, totalCount: 0, pendingCount: 0 }
@@ -94,49 +122,42 @@ export default function ParentFeesPage() {
     loadFees();
   }, [loadFees]);
 
-  const handlePayFee = async (feeId: string) => {
-    const token = localStorage.getItem('parentToken');
-    if (!token) return;
+  const handleDownloadPdfReceipt = (fee: FeeRow) => {
+    const addressParts = [
+      schoolMeta?.address?.addressline1,
+      schoolMeta?.address?.city,
+      schoolMeta?.address?.state,
+      schoolMeta?.address?.pincode ? String(schoolMeta.address.pincode) : '',
+    ].filter(Boolean);
 
-    try {
-      setPayingId(feeId);
-      setFeedback(null);
-      await axios.post(
-        `${process.env.NEXT_PUBLIC_URL}/parent/fees/${feeId}/pay`,
-        { paymentMethod: 'Online Portal' },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      setFeedback({ type: 'success', text: 'Fee payment recorded and receipt issued.' });
-      loadFees();
-    } catch (err: any) {
-      setFeedback({
-        type: 'error',
-        text: err.response?.data?.message || 'Payment failed',
-      });
-    } finally {
-      setPayingId(null);
-    }
-  };
+    const parentDisplay =
+      activeChild?.parents?.fatherName ||
+      activeChild?.parents?.motherName ||
+      activeChild?.parents?.guardianName ||
+      profileName;
 
-  const downloadReceipt = (fee: FeeRow) => {
-    const lines = [
-      'SCHOOL FEE RECEIPT',
-      `Student: ${childName || 'Student'}`,
-      `Invoice: ${fee.title} (${fee.term})`,
-      `Category: ${fee.category}`,
-      `Amount: $${fee.amount.toLocaleString()}`,
-      `Status: ${fee.status}`,
-      `Receipt No: ${fee.receiptNumber || 'N/A'}`,
-      `Paid On: ${formatUtcDate(fee.paidAt)}`,
-      `Method: ${fee.paymentMethod || 'Portal'}`,
-    ];
-    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${fee.receiptNumber || fee._id}_receipt.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadFeeReceiptPdf({
+      schoolName: schoolMeta?.schoolName || 'School Institution',
+      schoolCode: schoolMeta?.schoolCode,
+      schoolAddress: addressParts.join(', '),
+      schoolPhone: schoolMeta?.contact?.phone ? String(schoolMeta.contact.phone) : undefined,
+      schoolEmail: schoolMeta?.contact?.email,
+      studentName: activeChild?.name || 'Student',
+      admissionNumber: activeChild?.admissionNumber,
+      rollNumber: activeChild?.rollNumber,
+      className: activeChild?.classId
+        ? `${activeChild.classId.className} - ${activeChild.classId.section}`
+        : undefined,
+      parentName: parentDisplay,
+      invoiceTitle: fee.title,
+      term: fee.term,
+      category: fee.category,
+      amount: fee.amount,
+      dueDate: formatUtcDate(fee.dueDate),
+      paidDate: formatUtcDate(fee.paidAt || new Date()),
+      paymentMethod: fee.paymentMethod || 'School Accounts',
+      receiptNumber: fee.receiptNumber || `RCPT-${fee._id.slice(-6).toUpperCase()}`,
+    });
   };
 
   return (
@@ -150,21 +171,20 @@ export default function ParentFeesPage() {
       notifications={[]}
     >
       <DashHeader
-        title="Fees & Payments"
-        subtitle={childName ? `Tuition, transport & receipts for ${childName}` : 'Fee Invoices'}
+        title="Fees & Official Receipts"
+        subtitle={
+          activeChild?.name
+            ? `Fee status & downloadable PDF receipts for ${activeChild.name}`
+            : 'Fee Invoices'
+        }
       />
 
-      {feedback && (
-        <div
-          className={`mb-4 rounded-xl border p-3 text-sm ${
-            feedback.type === 'success'
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-              : 'border-destructive/30 bg-destructive/10 text-destructive'
-          }`}
-        >
-          {feedback.text}
-        </div>
-      )}
+      <div className="mb-4 flex items-center gap-2 rounded-xl border border-border bg-surface-2 px-4 py-3 text-xs text-muted-foreground">
+        <Info className="h-4 w-4 shrink-0 text-orange-500" />
+        <span>
+          Fee statuses are verified and updated exclusively by the School Accounts office. Once an invoice is marked Paid, you can download the official PDF receipt below.
+        </span>
+      </div>
 
       <div className="mb-5 grid gap-4 sm:grid-cols-3">
         <StatCard
@@ -194,7 +214,11 @@ export default function ParentFeesPage() {
         />
       </div>
 
-      <DashCard title="Invoices & Receipts" subtitle="Review pending charges and payment history" icon={Receipt}>
+      <DashCard
+        title="Invoices & Receipts"
+        subtitle="Read-only fee ledger and official PDF receipts"
+        icon={Receipt}
+      >
         <div className="mb-4 flex flex-wrap gap-2">
           {(['ALL', 'PENDING', 'PAID', 'OVERDUE'] as const).map((st) => (
             <Button
@@ -234,22 +258,17 @@ export default function ParentFeesPage() {
                 </div>
 
                 {fee.status === 'PAID' ? (
-                  <Button variant="outline" size="sm" onClick={() => downloadReceipt(fee)}>
-                    <Download className="mr-1.5 h-3.5 w-3.5" /> Receipt
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDownloadPdfReceipt(fee)}
+                  >
+                    <Download className="mr-1.5 h-3.5 w-3.5" /> Download Receipt (PDF)
                   </Button>
                 ) : (
-                  <Button
-                    size="sm"
-                    disabled={payingId === fee._id}
-                    onClick={() => handlePayFee(fee._id)}
-                  >
-                    {payingId === fee._id ? (
-                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <CreditCard className="mr-1.5 h-3.5 w-3.5" />
-                    )}
-                    Pay ${fee.amount.toLocaleString()}
-                  </Button>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Payable at School Accounts Desk
+                  </span>
                 )}
               </div>
             ))}

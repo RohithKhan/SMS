@@ -37,6 +37,7 @@ import {
 } from '@/components/ui/select';
 import {
   SchoolAdminAiChatbot,
+  type SchoolDashboardFilterPayload,
   type SchoolOverviewMetrics,
 } from '@/components/dashboard/school-admin/school-admin-ai-chatbot';
 import {
@@ -108,6 +109,8 @@ export default function SchoolAdminDashboardPage() {
     Array<{ actor: string; action: string; target: string; time: string }>
   >([]);
 
+  const [selectedClassId, setSelectedClassId] = useState('all');
+  const [selectedClassLabel, setSelectedClassLabel] = useState('');
   const [aiTrigger, setAiTrigger] = useState<{ id: number; prompt: string } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -126,6 +129,8 @@ export default function SchoolAdminDashboardPage() {
     }
 
     const headers = { Authorization: `Bearer ${token}` };
+    const params: Record<string, string> = {};
+    if (selectedClassId !== 'all') params.classId = selectedClassId;
 
     try {
       setIsLoading(true);
@@ -133,7 +138,7 @@ export default function SchoolAdminDashboardPage() {
 
       const [profileRes, analyticsRes] = await Promise.all([
         axios.get(`${process.env.NEXT_PUBLIC_URL}/school/profile`, { headers }),
-        axios.get(`${process.env.NEXT_PUBLIC_URL}/school/dashboard/analytics`, { headers }),
+        axios.get(`${process.env.NEXT_PUBLIC_URL}/school/dashboard/analytics`, { headers, params }),
       ]);
 
       if (profileRes.data?.admin) {
@@ -165,7 +170,7 @@ export default function SchoolAdminDashboardPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [router]);
+  }, [router, selectedClassId]);
 
   useEffect(() => {
     fetchDashboard();
@@ -274,6 +279,17 @@ export default function SchoolAdminDashboardPage() {
           isLoadingDashboard={isLoading}
           externalTrigger={aiTrigger}
           onRefreshDashboard={fetchDashboard}
+          onApplyFilter={(filter: SchoolDashboardFilterPayload) => {
+            if (filter.reset) {
+              setSelectedClassId('all');
+              setSelectedClassLabel('');
+              return;
+            }
+            if (filter.classId) {
+              setSelectedClassId(filter.classId);
+              setSelectedClassLabel(filter.classLabel || filter.classId);
+            }
+          }}
         />
       }
     >
@@ -302,6 +318,25 @@ export default function SchoolAdminDashboardPage() {
       {errorMsg && (
         <div className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           {errorMsg}
+        </div>
+      )}
+
+      {selectedClassId !== 'all' && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-3.5 py-2 text-xs">
+          <span className="font-semibold text-emerald-700 dark:text-emerald-400">Active AI Filter:</span>
+          <span className="rounded-md border border-emerald-500/40 bg-card px-2 py-0.5 font-medium">
+            Class: {selectedClassLabel || selectedClassId}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedClassId('all');
+              setSelectedClassLabel('');
+            }}
+            className="ml-auto font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+          >
+            Clear filter
+          </button>
         </div>
       )}
 

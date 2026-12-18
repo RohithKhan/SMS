@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/select';
 import {
   ParentAiChatbot,
+  type ParentDashboardFilterPayload,
   type ParentOverviewMetrics,
 } from '@/components/dashboard/parent/parent-ai-chatbot';
 import {
@@ -255,6 +256,12 @@ export default function ParentDashboardPage() {
           isLoadingDashboard={isLoading}
           externalTrigger={aiTrigger}
           onRefreshDashboard={fetchDashboard}
+          onApplyFilter={(filter: ParentDashboardFilterPayload) => {
+            if (filter.childId) {
+              setSelectedStudentId(filter.childId);
+              setStoredChildId(filter.childId);
+            }
+          }}
         />
       }
     >

@@ -13,7 +13,24 @@ const tooltipStyle = {
   background: 'hsl(var(--popover))',
   color: 'hsl(var(--popover-foreground))',
   fontSize: '12px',
-  boxShadow: '0 8px 24px hsl(222 22% 11% / 0.08)',
+  boxShadow: '0 8px 24px hsl(222 22% 11% / 0.16)',
+};
+
+const tooltipLabelStyle = {
+  color: 'hsl(var(--popover-foreground))',
+  fontWeight: 600,
+  marginBottom: '2px',
+};
+
+const tooltipItemStyle = {
+  color: 'hsl(var(--popover-foreground))',
+};
+
+const tooltipProps = {
+  contentStyle: tooltipStyle,
+  labelStyle: tooltipLabelStyle,
+  itemStyle: tooltipItemStyle,
+  wrapperStyle: { zIndex: 50 },
 };
 
 export function AreaTrend({
@@ -32,7 +49,7 @@ export function AreaTrend({
   return (
     <div className={cn('h-64', className)} style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
+        <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 4 }}>
           <defs>
             {series.map((s) => (
               <linearGradient key={s.key} id={`g-${s.key}`} x1="0" y1="0" x2="0" y2="1">
@@ -44,7 +61,7 @@ export function AreaTrend({
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
           <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
           <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
-          <Tooltip contentStyle={tooltipStyle} />
+          <Tooltip {...tooltipProps} />
           {series.length > 1 && <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />}
           {series.map((s) => (
             <Area key={s.key} type="monotone" dataKey={s.key} name={s.name ?? s.key} stroke={s.color} strokeWidth={2} fill={`url(#g-${s.key})`} />
@@ -73,7 +90,7 @@ export function BarTrend({
   return (
     <div className={cn('h-56', className)} style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} layout={layout} margin={{ top: 8, right: 8, bottom: 0, left: layout === 'vertical' ? 24 : -20 }}>
+        <BarChart data={data} layout={layout} margin={{ top: 8, right: 8, bottom: 0, left: layout === 'vertical' ? 24 : 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={layout === 'vertical'} horizontal={layout !== 'vertical'} />
           {layout === 'horizontal' ? (
             <>
@@ -86,7 +103,7 @@ export function BarTrend({
               <YAxis type="category" dataKey={xKey} tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} width={80} />
             </>
           )}
-          <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'hsl(var(--accent))' }} />
+          <Tooltip {...tooltipProps} cursor={{ fill: 'hsl(var(--accent) / 0.4)' }} />
           {series.length > 1 && <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />}
           {series.map((s) => (
             <Bar key={s.key} dataKey={s.key} name={s.name ?? s.key} fill={s.color} radius={layout === 'horizontal' ? [6, 6, 0, 0] : [0, 6, 6, 0]} maxBarSize={s.maxBarSize ?? 28} />
@@ -115,7 +132,7 @@ export function DonutChart({
               <Cell key={entry.name} fill={entry.fill} stroke="hsl(var(--card))" strokeWidth={2} />
             ))}
           </Pie>
-          <Tooltip contentStyle={tooltipStyle} />
+          <Tooltip {...tooltipProps} />
           <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
         </PieChart>
       </ResponsiveContainer>
@@ -139,11 +156,11 @@ export function LineTrend({
   return (
     <div className={cn('h-64', className)} style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
+        <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
           <XAxis dataKey={xKey} tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
           <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
-          <Tooltip contentStyle={tooltipStyle} />
+          <Tooltip {...tooltipProps} />
           {series.length > 1 && <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />}
           {series.map((s) => (
             <Line key={s.key} type="monotone" dataKey={s.key} name={s.name ?? s.key} stroke={s.color} strokeWidth={2} dot={{ r: 3 }} />
@@ -178,7 +195,7 @@ export function RadarTrend({
             <Radar key={s.key} name={s.name ?? s.key} dataKey={s.key} stroke={s.color} fill={s.color} fillOpacity={0.2} strokeWidth={2} />
           ))}
           <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
-          <Tooltip contentStyle={tooltipStyle} />
+          <Tooltip {...tooltipProps} />
         </RadarChart>
       </ResponsiveContainer>
     </div>

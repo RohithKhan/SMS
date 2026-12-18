@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import axios from 'axios';
 import { Briefcase, BarChart3, TrendingUp, PieChart } from 'lucide-react';
 import { AuthLayout } from '@/components/auth/auth-layout';
 import { LoginCard } from '@/components/auth/login-card';
@@ -57,14 +58,35 @@ function ManagementIllustration() {
 export default function ManagementLogin() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError('');
     setIsLoading(true);
-    // Add real API logic here
-    setTimeout(() => {
-      router.push('/management/dashboard');
-    }, 1500);
+
+    const formData = new FormData(e.currentTarget);
+    const email = formData.get('email') as string;
+    const password = formData.get('password') as string;
+
+    try {
+      const res = await axios.post(`${process.env.NEXT_PUBLIC_URL}/management/login`, {
+        email,
+        password,
+      });
+
+      if (res.data?.token) {
+        localStorage.setItem('managementToken', res.data.token);
+        router.push('/management/dashboard');
+      } else {
+        setError('Login failed. Please check your credentials.');
+      }
+    } catch (err: any) {
+      console.error('Management login error', err);
+      setError(err.response?.data?.message || 'An error occurred during login.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const stats = [
@@ -83,6 +105,11 @@ export default function ManagementLogin() {
       illustration={<ManagementIllustration />}
       stats={stats}
     >
+      {error && (
+        <div className="mb-4 rounded-md bg-destructive/15 p-3 text-sm text-destructive">
+          {error}
+        </div>
+      )}
       <LoginCard
         portalName="Management"
         forgotPasswordHref="/forgot-password/management"
