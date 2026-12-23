@@ -24,6 +24,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { DashboardFrame, DashHeader } from '@/components/dashboard/frame';
+import { useAiAccess } from '@/components/dashboard/use-ai-access';
 import { DashCard, StatCard } from '@/components/dashboard/primitives';
 import { AreaTrend, BarTrend, DonutChart } from '@/components/dashboard/charts';
 import { Button } from '@/components/ui/button';
@@ -151,6 +152,7 @@ export default function AttendanceDashboardPage() {
   const [selectedClassId, setSelectedClassId] = useState<string>('all');
   const [trendMode, setTrendMode] = useState<'rate' | 'counts'>('rate');
   const [aiTrigger, setAiTrigger] = useState<{ id: number; prompt: string } | null>(null);
+  const { aiEnabled } = useAiAccess('attendanceToken');
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [staffAttendanceEnabled, setStaffAttendanceEnabled] = useState(true);
@@ -376,27 +378,29 @@ export default function AttendanceDashboardPage() {
       ]}
       rightPanelLabel="AI Assistant"
       rightPanel={
-        <AttendanceAiChatbot
-          profileName={profileName}
-          analytics={analytics}
-          todayOverview={todayOverview}
-          rollCallClasses={rollCallClasses}
-          atRiskStudents={reportRows}
-          pendingLeavesCount={pendingLeavesCount}
-          selectedClassId={selectedClassId}
-          isLoadingDashboard={isLoading}
-          externalTrigger={aiTrigger}
-          onRefreshDashboard={fetchDashboard}
-          onApplyFilter={(filter: AttendanceDashboardFilterPayload) => {
-            if (filter.reset) {
-              setSelectedClassId('all');
-              setRangePreset('30d');
-              return;
-            }
-            if (filter.classId) setSelectedClassId(filter.classId);
-            if (filter.rangePreset) setRangePreset(filter.rangePreset);
-          }}
-        />
+        aiEnabled ? (
+          <AttendanceAiChatbot
+            profileName={profileName}
+            analytics={analytics}
+            todayOverview={todayOverview}
+            rollCallClasses={rollCallClasses}
+            atRiskStudents={reportRows}
+            pendingLeavesCount={pendingLeavesCount}
+            selectedClassId={selectedClassId}
+            isLoadingDashboard={isLoading}
+            externalTrigger={aiTrigger}
+            onRefreshDashboard={fetchDashboard}
+            onApplyFilter={(filter: AttendanceDashboardFilterPayload) => {
+              if (filter.reset) {
+                setSelectedClassId('all');
+                setRangePreset('30d');
+                return;
+              }
+              if (filter.classId) setSelectedClassId(filter.classId);
+              if (filter.rangePreset) setRangePreset(filter.rangePreset);
+            }}
+          />
+        ) : undefined
       }
     >
       <DashHeader
@@ -531,24 +535,26 @@ export default function AttendanceDashboardPage() {
             )}
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="rounded-full border-indigo-500/30 bg-indigo-500/5 text-xs hover:bg-indigo-500/10"
-              onClick={() =>
-                setAiTrigger({
-                  id: Date.now(),
-                  prompt:
-                    'Give me a full summary of attendance today, lowest performing classes, at-risk students, and pending leaves.',
-                })
-              }
-            >
-              <Sparkles className="mr-1.5 h-3.5 w-3.5 text-indigo-500" />
-              Dive deeper with AI
-            </Button>
-          </div>
+          {aiEnabled && (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-full border-indigo-500/30 bg-indigo-500/5 text-xs hover:bg-indigo-500/10"
+                onClick={() =>
+                  setAiTrigger({
+                    id: Date.now(),
+                    prompt:
+                      'Give me a full summary of attendance today, lowest performing classes, at-risk students, and pending leaves.',
+                  })
+                }
+              >
+                <Sparkles className="mr-1.5 h-3.5 w-3.5 text-indigo-500" />
+                Dive deeper with AI
+              </Button>
+            </div>
+          )}
         </DashCard>
 
         {/* Primary Graphs Row */}

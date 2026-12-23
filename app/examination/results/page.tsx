@@ -67,6 +67,7 @@ export default function ExamResultsPage() {
   const [results, setResults] = useState<IExamResultItem[]>([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 20, totalPages: 1, total: 0 });
   const [isLoading, setIsLoading] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null
   );
@@ -242,10 +243,37 @@ export default function ExamResultsPage() {
     }
   };
 
-  const handleExportCsv = () => {
-    if (results.length === 0) return;
+  const handleExportCsv = async () => {
+    if (results.length === 0 || isExporting) return;
+
+    let rowsToExport = results;
+    const token = localStorage.getItem('examinationToken');
+    if (token && pagination.total > results.length) {
+      try {
+        setIsExporting(true);
+        const params: Record<string, string | number> = { exportAll: 'true' };
+        if (debouncedSearch) params.search = debouncedSearch;
+        if (examFilter !== 'all') params.examId = examFilter;
+        if (classFilter !== 'all') params.classId = classFilter;
+        if (gradeFilter !== 'all') params.grade = gradeFilter;
+        if (passedFilter !== 'all') params.passed = passedFilter;
+
+        const res = await axios.get(`${process.env.NEXT_PUBLIC_URL}/examination/results`, {
+          headers: { Authorization: `Bearer ${token}` },
+          params,
+        });
+        if (Array.isArray(res.data?.data?.results)) {
+          rowsToExport = res.data.data.results;
+        }
+      } catch (err) {
+        console.error('Failed to fetch all exam results for export', err);
+      } finally {
+        setIsExporting(false);
+      }
+    }
+
     const headers = ['Student', 'Roll No', 'Class', 'Exam', 'Subject', 'Marks', 'Max Marks', 'Percentage', 'Grade', 'Status'];
-    const rows = results.map((r) => [
+    const rows = rowsToExport.map((r) => [
       `"${r.studentId?.name || ''}"`,
       `"${r.studentId?.rollNumber || ''}"`,
       `"${r.classId ? `${r.classId.className}-${r.classId.section}` : ''}"`,
@@ -293,8 +321,8 @@ export default function ExamResultsPage() {
               <RefreshCw className={cn('mr-1.5 h-4 w-4', isLoading && 'animate-spin')} />
               Refresh
             </Button>
-            <Button size="sm" onClick={handleExportCsv} disabled={results.length === 0}>
-              <Download className="mr-1.5 h-4 w-4" /> Export CSV
+            <Button size="sm" onClick={handleExportCsv} disabled={results.length === 0 || isExporting}>
+              <Download className="mr-1.5 h-4 w-4" /> {isExporting ? 'Exporting...' : 'Export CSV'}
             </Button>
           </div>
         }

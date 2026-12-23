@@ -249,8 +249,12 @@ export default function SchoolStudentsPage() {
               </thead>
               <tbody className="divide-y divide-border/60">
                 {students.map((stu) => (
-                  <tr key={stu._id} className="hover:bg-accent/40">
-                    <td className="py-3 pr-4 font-medium">{stu.name}</td>
+                  <tr
+                    key={stu._id}
+                    onClick={() => router.push(`/school-admin/dashboard/students/${stu._id}`)}
+                    className="cursor-pointer transition-colors hover:bg-accent/40"
+                  >
+                    <td className="py-3 pr-4 font-medium text-primary hover:underline">{stu.name}</td>
                     <td className="py-3 pr-4 text-xs text-muted-foreground">
                       {stu.admissionNumber} · Roll {stu.rollNumber}
                     </td>

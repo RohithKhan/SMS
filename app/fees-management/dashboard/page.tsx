@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { DashboardFrame, DashHeader } from '@/components/dashboard/frame';
+import { useAiAccess } from '@/components/dashboard/use-ai-access';
 import { DashCard, StatCard } from '@/components/dashboard/primitives';
 import { AreaTrend, BarTrend, DonutChart } from '@/components/dashboard/charts';
 import { Button } from '@/components/ui/button';
@@ -85,6 +86,7 @@ export default function FeesDashboardPage() {
   const [recentPayments, setRecentPayments] = useState<IFeeLedgerItem[]>([]);
 
   const [aiTrigger, setAiTrigger] = useState<{ id: number; prompt: string } | null>(null);
+  const { aiEnabled } = useAiAccess('feesToken');
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -212,14 +214,16 @@ export default function FeesDashboardPage() {
       ]}
       rightPanelLabel="Accounts AI"
       rightPanel={
-        <FeesAiChatbot
-          profileName={profileName}
-          overview={overview}
-          isLoadingDashboard={isLoading}
-          externalTrigger={aiTrigger}
-          onRefreshDashboard={fetchDashboard}
-          onApplyFilter={handleApplyAiFilter}
-        />
+        aiEnabled ? (
+          <FeesAiChatbot
+            profileName={profileName}
+            overview={overview}
+            isLoadingDashboard={isLoading}
+            externalTrigger={aiTrigger}
+            onRefreshDashboard={fetchDashboard}
+            onApplyFilter={handleApplyAiFilter}
+          />
+        ) : undefined
       }
     >
       <DashHeader
@@ -310,20 +314,22 @@ export default function FeesDashboardPage() {
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{summarySentence}</p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="rounded-full border-emerald-500/30 bg-emerald-500/5 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
-            onClick={() =>
-              setAiTrigger({
-                id: Date.now(),
-                prompt: 'Give me a full overview of total billed, paid amount, and balance.',
-              })
-            }
-          >
-            <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Dive deeper with AI
-          </Button>
+          {aiEnabled && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-full border-emerald-500/30 bg-emerald-500/5 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
+              onClick={() =>
+                setAiTrigger({
+                  id: Date.now(),
+                  prompt: 'Give me a full overview of total billed, paid amount, and balance.',
+                })
+              }
+            >
+              <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Dive deeper with AI
+            </Button>
+          )}
         </div>
       </div>
 

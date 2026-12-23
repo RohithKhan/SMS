@@ -53,6 +53,7 @@ export default function AttendanceReportsPage() {
   });
   const [pagination, setPagination] = useState({ page: 1, limit: 20, totalPages: 1, total: 0 });
   const [isLoading, setIsLoading] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   // Filters (applied via backend MongoDB aggregate)
@@ -163,8 +164,34 @@ export default function AttendanceReportsPage() {
     fetchReports(1);
   }, [fetchReports]);
 
-  const handleExportCsv = () => {
-    if (reports.length === 0) return;
+  const handleExportCsv = async () => {
+    if (reports.length === 0 || isExporting) return;
+
+    let rowsToExport = reports;
+    const token = localStorage.getItem('attendanceToken');
+    if (token && pagination.total > reports.length) {
+      try {
+        setIsExporting(true);
+        const params: Record<string, string | number> = { exportAll: 'true' };
+        if (debouncedSearch) params.search = debouncedSearch;
+        if (filterClassId !== 'all') params.classId = filterClassId;
+        if (startDate) params.startDate = startDate;
+        if (endDate) params.endDate = endDate;
+        if (filterStatus !== 'all') params.status = filterStatus;
+
+        const res = await axios.get(`${process.env.NEXT_PUBLIC_URL}/attendance/reports`, {
+          headers: { Authorization: `Bearer ${token}` },
+          params,
+        });
+        if (Array.isArray(res.data?.data?.reports)) {
+          rowsToExport = res.data.data.reports;
+        }
+      } catch (err) {
+        console.error('Failed to fetch all attendance reports for export', err);
+      } finally {
+        setIsExporting(false);
+      }
+    }
 
     const headers = [
       'Student Name',
@@ -182,7 +209,7 @@ export default function AttendanceReportsPage() {
       'Attendance Rate (%)',
     ];
 
-    const rows = reports.map((r) => [
+    const rows = rowsToExport.map((r) => [
       `"${(r.studentName || '').replace(/"/g, '""')}"`,
       `"${r.rollNumber || ''}"`,
       `"${r.admissionNumber || ''}"`,
@@ -228,9 +255,9 @@ export default function AttendanceReportsPage() {
             variant="outline"
             size="sm"
             onClick={handleExportCsv}
-            disabled={reports.length === 0}
+            disabled={reports.length === 0 || isExporting}
           >
-            <Download className="mr-1.5 h-4 w-4" /> Export CSV
+            <Download className="mr-1.5 h-4 w-4" /> {isExporting ? 'Exporting...' : 'Export CSV'}
           </Button>
         }
       />

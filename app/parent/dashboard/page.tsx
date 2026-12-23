@@ -18,6 +18,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { DashboardFrame, DashHeader } from '@/components/dashboard/frame';
+import { useAiAccess } from '@/components/dashboard/use-ai-access';
 import { DashCard, StatCard } from '@/components/dashboard/primitives';
 import { AreaTrend, BarTrend, DonutChart } from '@/components/dashboard/charts';
 import { Button } from '@/components/ui/button';
@@ -109,6 +110,7 @@ export default function ParentDashboardPage() {
   >([]);
 
   const [aiTrigger, setAiTrigger] = useState<{ id: number; prompt: string } | null>(null);
+  const { aiEnabled } = useAiAccess('parentToken');
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -248,21 +250,23 @@ export default function ParentDashboardPage() {
       ]}
       rightPanelLabel="Family AI"
       rightPanel={
-        <ParentAiChatbot
-          profileName={profileName}
-          childName={activeChild?.name || ''}
-          studentId={activeChild?._id || ''}
-          overview={overview}
-          isLoadingDashboard={isLoading}
-          externalTrigger={aiTrigger}
-          onRefreshDashboard={fetchDashboard}
-          onApplyFilter={(filter: ParentDashboardFilterPayload) => {
-            if (filter.childId) {
-              setSelectedStudentId(filter.childId);
-              setStoredChildId(filter.childId);
-            }
-          }}
-        />
+        aiEnabled ? (
+          <ParentAiChatbot
+            profileName={profileName}
+            childName={activeChild?.name || ''}
+            studentId={activeChild?._id || ''}
+            overview={overview}
+            isLoadingDashboard={isLoading}
+            externalTrigger={aiTrigger}
+            onRefreshDashboard={fetchDashboard}
+            onApplyFilter={(filter: ParentDashboardFilterPayload) => {
+              if (filter.childId) {
+                setSelectedStudentId(filter.childId);
+                setStoredChildId(filter.childId);
+              }
+            }}
+          />
+        ) : undefined
       }
     >
       <DashHeader
@@ -318,21 +322,23 @@ export default function ParentDashboardPage() {
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{summarySentence}</p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="rounded-full border-orange-500/30 bg-orange-500/5 text-orange-600 hover:bg-orange-500/10 dark:text-orange-400"
-            onClick={() =>
-              setAiTrigger({
-                id: Date.now(),
-                prompt:
-                  'Give me an overall progress summary covering attendance, homework, exam scores, and fees.',
-              })
-            }
-          >
-            <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Dive deeper with AI
-          </Button>
+          {aiEnabled && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-full border-orange-500/30 bg-orange-500/5 text-orange-600 hover:bg-orange-500/10 dark:text-orange-400"
+              onClick={() =>
+                setAiTrigger({
+                  id: Date.now(),
+                  prompt:
+                    'Give me an overall progress summary covering attendance, homework, exam scores, and fees.',
+                })
+              }
+            >
+              <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Dive deeper with AI
+            </Button>
+          )}
         </div>
       </div>
 

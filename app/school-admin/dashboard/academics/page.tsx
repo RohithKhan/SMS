@@ -200,7 +200,12 @@ export default function SchoolAcademicsPage() {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {classes.map((cls) => (
-                <div key={cls._id} className="rounded-xl border border-border bg-surface-2 p-4">
+                <button
+                  key={cls._id}
+                  type="button"
+                  onClick={() => router.push(`/school-admin/dashboard/academics/${cls._id}`)}
+                  className="rounded-xl border border-border bg-surface-2 p-4 text-left transition-colors hover:border-primary/40 hover:bg-accent/40"
+                >
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold">
                       {cls.className} — {cls.section}
@@ -210,10 +215,10 @@ export default function SchoolAcademicsPage() {
                   <p className="mt-1 text-xs text-muted-foreground">
                     Teacher: {cls.teacher?.name || 'Unassigned'}
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {cls.examCount} examination(s)
+                  <p className="mt-1 text-xs text-primary font-medium">
+                    {cls.examCount} examination(s) · View class analytics →
                   </p>
-                </div>
+                </button>
               ))}
             </div>
           )}

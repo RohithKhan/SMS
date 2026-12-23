@@ -17,6 +17,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { DashboardFrame, DashHeader } from '@/components/dashboard/frame';
+import { useAiAccess } from '@/components/dashboard/use-ai-access';
 import { ActivityRow, DashCard, StatCard } from '@/components/dashboard/primitives';
 import { BarTrend, DonutChart, LineTrend } from '@/components/dashboard/charts';
 import { Button } from '@/components/ui/button';
@@ -93,6 +94,7 @@ export default function StaffDashboardPage() {
   const [selectedClassId, setSelectedClassId] = useState('all');
   const [selectedClassLabel, setSelectedClassLabel] = useState('');
   const [aiTrigger, setAiTrigger] = useState<{ id: number; prompt: string } | null>(null);
+  const { aiEnabled } = useAiAccess('staffToken');
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -198,24 +200,26 @@ export default function StaffDashboardPage() {
       ]}
       rightPanelLabel="Teaching AI"
       rightPanel={
-        <StaffAiChatbot
-          profileName={profileName}
-          overview={overview}
-          isLoadingDashboard={isLoading}
-          externalTrigger={aiTrigger}
-          onRefreshDashboard={fetchDashboard}
-          onApplyFilter={(filter: StaffDashboardFilterPayload) => {
-            if (filter.reset) {
-              setSelectedClassId('all');
-              setSelectedClassLabel('');
-              return;
-            }
-            if (filter.classId) {
-              setSelectedClassId(filter.classId);
-              setSelectedClassLabel(filter.classLabel || filter.classId);
-            }
-          }}
-        />
+        aiEnabled ? (
+          <StaffAiChatbot
+            profileName={profileName}
+            overview={overview}
+            isLoadingDashboard={isLoading}
+            externalTrigger={aiTrigger}
+            onRefreshDashboard={fetchDashboard}
+            onApplyFilter={(filter: StaffDashboardFilterPayload) => {
+              if (filter.reset) {
+                setSelectedClassId('all');
+                setSelectedClassLabel('');
+                return;
+              }
+              if (filter.classId) {
+                setSelectedClassId(filter.classId);
+                setSelectedClassLabel(filter.classLabel || filter.classId);
+              }
+            }}
+          />
+        ) : undefined
       }
     >
       <DashHeader
@@ -279,21 +283,23 @@ export default function StaffDashboardPage() {
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{summarySentence}</p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="rounded-full border-teal-500/30 bg-teal-500/5 text-teal-600 hover:bg-teal-500/10 dark:text-teal-400"
-            onClick={() =>
-              setAiTrigger({
-                id: Date.now(),
-                prompt:
-                  'Give me a complete summary of my classes, attendance rate, assignments, and parent messages.',
-              })
-            }
-          >
-            <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Dive deeper with AI
-          </Button>
+          {aiEnabled && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-full border-teal-500/30 bg-teal-500/5 text-teal-600 hover:bg-teal-500/10 dark:text-teal-400"
+              onClick={() =>
+                setAiTrigger({
+                  id: Date.now(),
+                  prompt:
+                    'Give me a complete summary of my classes, attendance rate, assignments, and parent messages.',
+                })
+              }
+            >
+              <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Dive deeper with AI
+            </Button>
+          )}
         </div>
       </div>
 

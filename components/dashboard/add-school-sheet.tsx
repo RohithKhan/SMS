@@ -17,6 +17,26 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2 } from 'lucide-react';
 import axios from 'axios';
+import { cn } from '@/lib/utils';
+
+type PlanTier = 'base' | 'pro' | 'premium';
+
+const PLAN_DEFAULT_LIMITS: Record<PlanTier, number> = {
+  base: 500,
+  pro: 2000,
+  premium: 5000,
+};
+
+const AI_PORTAL_OPTIONS: Array<{ key: string; label: string }> = [
+  { key: 'attendance', label: 'Attendance' },
+  { key: 'examination', label: 'Examination' },
+  { key: 'fees_management', label: 'Fees Management' },
+  { key: 'management', label: 'Management' },
+  { key: 'notice_management', label: 'Notice' },
+  { key: 'school_admin', label: 'School Admin' },
+  { key: 'staff', label: 'Staff / Teacher' },
+  { key: 'parent', label: 'Parent' },
+];
 
 interface AddSchoolSheetProps {
   open: boolean;
@@ -27,6 +47,25 @@ interface AddSchoolSheetProps {
 export function AddSchoolSheet({ open, onOpenChange, onSuccess }: AddSchoolSheetProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [plan, setPlan] = useState<PlanTier>('base');
+  const [maxStudents, setMaxStudents] = useState<string>('500');
+  const [aiPortals, setAiPortals] = useState<string[]>(['attendance', 'examination', 'fees_management']);
+
+  const handlePlanChange = (nextPlan: PlanTier) => {
+    setPlan(nextPlan);
+    setMaxStudents(String(PLAN_DEFAULT_LIMITS[nextPlan]));
+    if (nextPlan === 'pro' && aiPortals.length === 0) {
+      setAiPortals(['attendance', 'examination', 'fees_management']);
+    }
+  };
+
+  const toggleProPortal = (key: string) => {
+    setAiPortals((prev) => {
+      if (prev.includes(key)) return prev.filter((k) => k !== key);
+      if (prev.length >= 3) return prev;
+      return [...prev, key];
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -57,6 +96,9 @@ export function AddSchoolSheet({ open, onOpenChange, onSuccess }: AddSchoolSheet
         notice: formData.get('modNotice') === 'on',
         parent: formData.get('modParent') === 'on',
       },
+      plan,
+      maxStudents: Number(maxStudents) > 0 ? Number(maxStudents) : PLAN_DEFAULT_LIMITS[plan],
+      aiPortals: plan === 'pro' ? aiPortals.slice(0, 3) : plan === 'premium' ? AI_PORTAL_OPTIONS.map((o) => o.key) : [],
       status: formData.get('status'),
     };
 
@@ -200,6 +242,71 @@ export function AddSchoolSheet({ open, onOpenChange, onSuccess }: AddSchoolSheet
                 <Label htmlFor="modParent">Parent Portal</Label>
               </div>
             </div>
+          </div>
+
+          {/* Subscription Plan */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-medium">Subscription Plan</h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="plan">Plan Tier</Label>
+                <Select
+                  value={plan}
+                  onValueChange={(v) => handlePlanChange(v as PlanTier)}
+                  disabled={isLoading}
+                >
+                  <SelectTrigger id="plan">
+                    <SelectValue placeholder="Select plan" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="base">Base Plan — No AI · 500 Students</SelectItem>
+                    <SelectItem value="pro">Pro Plan — 3 AI Portals · 2,000 Students</SelectItem>
+                    <SelectItem value="premium">Premium Plan — All AI Portals · 5,000 Students</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="maxStudents">Max Students Allowed</Label>
+                <Input
+                  id="maxStudents"
+                  type="number"
+                  min={1}
+                  value={maxStudents}
+                  onChange={(e) => setMaxStudents(e.target.value)}
+                  disabled={isLoading}
+                />
+              </div>
+            </div>
+
+            {plan === 'pro' && (
+              <div className="space-y-2">
+                <Label>Select up to 3 AI-Enabled Portals ({aiPortals.length}/3)</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {AI_PORTAL_OPTIONS.map((opt) => {
+                    const checked = aiPortals.includes(opt.key);
+                    const disabled = isLoading || (!checked && aiPortals.length >= 3);
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => toggleProPortal(opt.key)}
+                        className={cn(
+                          'flex items-center justify-between rounded-lg border px-3 py-2 text-xs font-medium transition-colors',
+                          checked
+                            ? 'border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+                            : 'border-border bg-card text-muted-foreground hover:text-foreground',
+                          disabled && 'cursor-not-allowed opacity-50'
+                        )}
+                      >
+                        <span>{opt.label}</span>
+                        {checked && <span className="text-[10px] font-bold">ON</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Status */}

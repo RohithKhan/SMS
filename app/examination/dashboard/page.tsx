@@ -18,6 +18,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { DashboardFrame, DashHeader } from '@/components/dashboard/frame';
+import { useAiAccess } from '@/components/dashboard/use-ai-access';
 import { DashCard, StatCard } from '@/components/dashboard/primitives';
 import { AreaTrend, BarTrend, DonutChart } from '@/components/dashboard/charts';
 import { Button } from '@/components/ui/button';
@@ -88,6 +89,7 @@ export default function ExaminationDashboardPage() {
   const [recentResults, setRecentResults] = useState<IExamResultItem[]>([]);
 
   const [aiTrigger, setAiTrigger] = useState<{ id: number; prompt: string } | null>(null);
+  const { aiEnabled } = useAiAccess('examinationToken');
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -220,14 +222,16 @@ export default function ExaminationDashboardPage() {
       ]}
       rightPanelLabel="AI Assistant"
       rightPanel={
-        <ExaminationAiChatbot
-          profileName={profileName}
-          overview={overview}
-          isLoadingDashboard={isLoading}
-          externalTrigger={aiTrigger}
-          onRefreshDashboard={fetchDashboard}
-          onApplyFilter={handleApplyAiFilter}
-        />
+        aiEnabled ? (
+          <ExaminationAiChatbot
+            profileName={profileName}
+            overview={overview}
+            isLoadingDashboard={isLoading}
+            externalTrigger={aiTrigger}
+            onRefreshDashboard={fetchDashboard}
+            onApplyFilter={handleApplyAiFilter}
+          />
+        ) : undefined
       }
     >
       <DashHeader
@@ -360,24 +364,26 @@ export default function ExaminationDashboardPage() {
             )}
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="rounded-full border-rose-500/30 bg-rose-500/5 text-xs hover:bg-rose-500/10"
-              onClick={() =>
-                setAiTrigger({
-                  id: Date.now(),
-                  prompt:
-                    'Give me a complete summary of upcoming exams, pending marks, pass rate, and subject performance.',
-                })
-              }
-            >
-              <Sparkles className="mr-1.5 h-3.5 w-3.5 text-rose-500" />
-              Dive deeper with AI
-            </Button>
-          </div>
+          {aiEnabled && (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-full border-rose-500/30 bg-rose-500/5 text-xs hover:bg-rose-500/10"
+                onClick={() =>
+                  setAiTrigger({
+                    id: Date.now(),
+                    prompt:
+                      'Give me a complete summary of upcoming exams, pending marks, pass rate, and subject performance.',
+                  })
+                }
+              >
+                <Sparkles className="mr-1.5 h-3.5 w-3.5 text-rose-500" />
+                Dive deeper with AI
+              </Button>
+            </div>
+          )}
         </DashCard>
 
         {/* Primary Charts Row */}

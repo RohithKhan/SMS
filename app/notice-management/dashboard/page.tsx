@@ -19,6 +19,7 @@ import {
   Users,
 } from 'lucide-react';
 import { DashboardFrame, DashHeader } from '@/components/dashboard/frame';
+import { useAiAccess } from '@/components/dashboard/use-ai-access';
 import { DashCard, StatCard } from '@/components/dashboard/primitives';
 import { AreaTrend, BarTrend, DonutChart } from '@/components/dashboard/charts';
 import { Button } from '@/components/ui/button';
@@ -75,6 +76,7 @@ export default function NoticeManagementDashboardPage() {
   const [selectedPriority, setSelectedPriority] = useState('all');
   const [selectedAudience, setSelectedAudience] = useState('all');
   const [aiTrigger, setAiTrigger] = useState<{ id: number; prompt: string } | null>(null);
+  const { aiEnabled } = useAiAccess('noticeToken');
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -231,14 +233,16 @@ export default function NoticeManagementDashboardPage() {
       ]}
       rightPanelLabel="Broadcast AI"
       rightPanel={
-        <NoticeAiChatbot
-          profileName={profileName}
-          overview={overview}
-          isLoadingDashboard={isLoading}
-          externalTrigger={aiTrigger}
-          onRefreshDashboard={fetchDashboard}
-          onApplyFilter={handleApplyAiFilter}
-        />
+        aiEnabled ? (
+          <NoticeAiChatbot
+            profileName={profileName}
+            overview={overview}
+            isLoadingDashboard={isLoading}
+            externalTrigger={aiTrigger}
+            onRefreshDashboard={fetchDashboard}
+            onApplyFilter={handleApplyAiFilter}
+          />
+        ) : undefined
       }
     >
       <DashHeader
@@ -302,21 +306,23 @@ export default function NoticeManagementDashboardPage() {
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{summarySentence}</p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="rounded-full border-violet-500/30 bg-violet-500/5 text-violet-600 hover:bg-violet-500/10 dark:text-violet-400"
-            onClick={() =>
-              setAiTrigger({
-                id: Date.now(),
-                prompt:
-                  'Give me an overview of published notices, scheduled queue, urgent alerts, and templates.',
-              })
-            }
-          >
-            <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Dive deeper with AI
-          </Button>
+          {aiEnabled && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-full border-violet-500/30 bg-violet-500/5 text-violet-600 hover:bg-violet-500/10 dark:text-violet-400"
+              onClick={() =>
+                setAiTrigger({
+                  id: Date.now(),
+                  prompt:
+                    'Give me an overview of published notices, scheduled queue, urgent alerts, and templates.',
+                })
+              }
+            >
+              <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Dive deeper with AI
+            </Button>
+          )}
         </div>
       </div>
 
